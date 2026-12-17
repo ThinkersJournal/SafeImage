@@ -17,12 +17,21 @@ safeimage = "0.3"
 Hash one decoded frame: packed RGB8 bytes (`R, G, B` per pixel, row by row, top to bottom) plus the width and height you decoded; the crate does no decoding. `hashes[0]` is the image as given and the other seven are its rotations and flips. `quality` runs 0 to 100, higher is better, and a hash at or below the floor is unreliable. A hash is 256 bits (64 hex digits from `to_hex`):
 
 ```rust
-use safeimage::hash::{Frame, QUALITY_FLOOR_DEFAULT, pdq_dihedral};
+use safeimage::hash::{Frame, FrameError, QUALITY_FLOOR_DEFAULT, pdq_dihedral};
 
 fn main() {
     let (w, h) = (64u32, 64u32);
     let rgb: Vec<u8> = (0..w * h * 3).map(|i| (i * 7 % 256) as u8).collect();
-    let frame = Frame::new(&rgb, w, h).expect("buffer matches width x height x 3");
+    let frame = match Frame::new(&rgb, w, h) {
+        Ok(frame) => frame,
+        // FrameError (non-exhaustive): zero size, too many pixels, or a buffer that is not
+        // width x height x 3 bytes. Any of them means "cannot scan", never "clean".
+        Err(e) => {
+            let _: &FrameError = &e;
+            eprintln!("cannot scan this frame: {e:?}");
+            return;
+        }
+    };
     let eight = pdq_dihedral(&frame); // all eight orientations, one quality
     if eight.quality <= QUALITY_FLOOR_DEFAULT {
         // Unhashable or unreliable: that is "cannot scan", never "clean".

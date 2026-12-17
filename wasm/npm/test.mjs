@@ -43,6 +43,15 @@ const si = await SafeImage.create(readFileSync(wasmPath));
 assert.equal(si.abiVersion, 5);
 assert.match(si.crateVersion(), /^\d+\.\d+\.\d+/);
 
+// The README's quickstart must only call methods that exist, and the names it imports must be exported.
+{
+  const readme = readFileSync(new URL("./README.md", import.meta.url), "utf8");
+  const block = readme.slice(readme.indexOf("```ts") + 5, readme.indexOf("```", readme.indexOf("```ts") + 5));
+  const called = [...block.matchAll(/\bsi\.(\w+)\(/g)].map((m) => m[1]);
+  assert.ok(called.length >= 3, "README quickstart calls methods on si");
+  for (const name of called) assert.equal(typeof si[name], "function", `README calls si.${name}, which does not exist`);
+}
+
 const fromHex = (h) => new Uint8Array(h.match(/../g)?.map((b) => parseInt(b, 16)) ?? []);
 const toHex = (b) => Array.from(b, (v) => v.toString(16).padStart(2, "0")).join("");
 const vectors = (name) =>

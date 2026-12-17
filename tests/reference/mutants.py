@@ -7,7 +7,14 @@ mutant is KILLED when the test run fails. A mutant that applies but survives is 
 mutation asserts that its anchor occurs exactly once, so a mutation that never applied cannot
 be reported as caught.
 
-usage: python tests/reference/mutants.py
+Coverage: MUTANTS (run against `cargo test --workspace --all-features`) cover layers 1 to 4 and the
+Rust side of the WebAssembly glue in `wasm/src/abi.rs` (version export, ABI number, output and cap
+bounds, status mapping). WASM_MUTANTS rebuild the module and run `wasm/test.mjs` against the
+reference fixtures (byte layout of the hash exports). NOT covered: the JavaScript wrapper in
+`wasm/npm/` (`npm test` runs separately), the codec in `wasm/src/codec.rs` beyond what the tests reach,
+`wasm/src/evidence.rs` and the report glue's pointer handling; a new area needs a mutant here.
+
+usage: python tests/reference/mutants.py [name-prefix]   (a prefix runs only the mutants whose name starts with it)
 """
 import pathlib
 import subprocess
@@ -103,6 +110,11 @@ MUTANTS = [
     ("report: blank credential counts", "src/report/secret.rs", ".find(|(k, v)| k == key && !v.expose().trim().is_empty())", ".find(|(k, _)| k == key)"),
     ("report: secret debug leaks", "src/report/secret.rs", "f.write_str(\"Secret(<redacted>)\")", "write!(f, \"Secret({})\", self.0)"),
     ("report: person debug leaks", "src/report/input.rs", "f.write_str(\"Person(<redacted>)\")", "write!(f, \"Person({})\", self.name)"),
+    ("wasm: version buffer boundary", "wasm/src/abi.rs", "if out_cap < v.len() {", "if out_cap <= v.len() {"),
+    ("wasm: abi version number", "wasm/src/abi.rs", "pub const ABI_VERSION: u32 = 5;", "pub const ABI_VERSION: u32 = 6;"),
+    ("wasm: strongest output bound", "wasm/src/abi.rs", "if bytes.len() > out_cap {\n        return Err(ERR_OUT_TOO_SMALL);\n    }\n    Ok(bytes)", "if bytes.len() >= out_cap {\n        return Err(ERR_OUT_TOO_SMALL);\n    }\n    Ok(bytes)"),
+    ("wasm: within_cap inclusive", "wasm/src/abi.rs", "i32::from(body_len <= cap)", "i32::from(body_len < cap)"),
+    ("wasm: status outside u16", "wasm/src/abi.rs", "Err(_) => 1 + i32::from(unavailable_tag(Unavailable::MalformedResponse)),", "Err(_) => 1 + i32::from(unavailable_tag(Unavailable::Timeout)),"),
 ]
 
 
@@ -134,7 +146,10 @@ def run_tests():
 
 def main():
     survived = []
+    only = sys.argv[1] if len(sys.argv) > 1 else ""
     for name, rel, old, new in MUTANTS:
+        if not name.startswith(only):
+            continue
         path = ROOT / rel
         original = path.read_text(encoding="utf-8")
         count = original.count(old)
@@ -151,6 +166,8 @@ def main():
         if ok:
             survived.append(name)
     for name, rel, old, new in WASM_MUTANTS:
+        if not name.startswith(only):
+            continue
         path = ROOT / rel
         original = path.read_text(encoding="utf-8")
         count = original.count(old)
@@ -166,7 +183,7 @@ def main():
         print(("SURVIVED    " if ok else "killed      ") + name)
         if ok:
             survived.append(name)
-    total = len(MUTANTS) + len(WASM_MUTANTS)
+    total = sum(1 for m in MUTANTS + WASM_MUTANTS if m[0].startswith(only))
     print(f"\n{total - len(survived)} of {total} killed")
     if survived:
         print("survivors / not applied:", ", ".join(survived))
