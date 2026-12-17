@@ -1,16 +1,16 @@
 # Roadmap
 
-Refreshed against `origin/main` 0.3.42 (2026-12-17; first written at 0.3.6). Order matters; each item is one PR with its own version.
+Refreshed against `origin/main` 0.3.47 (2026-12-17; first written at 0.3.6). Order matters; each item is one PR with its own version.
 Decisions that are not ours are marked **gate** and name who decides. Nothing here is a promise of dates.
 
 ## Where things stand
 
 - Layers 1 to 5 exist, are tested, and are bit-exact against the reference on the fixtures
   (`docs/DESIGN.md` section 3). `wasm/` exposes layers 1 to 4 (ABI version 5; layer 5 stays Rust only).
-- The repository is public. `safeimage` 0.3.30 is on crates.io (F6). The npm package is built by CI
-  and has a publish workflow; its first publish is row A24.
+- The repository is public. `safeimage` 0.3.43 is on crates.io (F6; tag `v0.3.43`). The npm package is built by CI
+  and has a publish workflow; its first publish is row A24 (the npm organisation and stub versions exist; the workflow run waits for CireSnave's `npm-publish` environment approval).
 - No consumer depends on the crate yet (census 2026-12-17: `docs/ADOPTION.md`). Community's adoption steps 3 to 5 wait on the gates below.
-- Open on `main`: 0 issues, 0 PRs. Rows left are all held by someone else: A22 (Lightbulb), A23 and A25 (Community), A24 (PM and CireSnave), A6 (after first adoption). crates.io has 0.3.30; the PM publishes later versions.
+- Open on `main`: 0 issues, 0 PRs. Rows left are all held by someone else: A22 (Lightbulb), A23 and A25 (Community), A24 (PM and CireSnave), A6 (after first adoption). crates.io has 0.3.43; the PM publishes later versions in its daily batch.
 
 ## Path to the first release (the "public flip")
 
@@ -63,7 +63,7 @@ Its own plan is the migration table in its `2026-10-10-safeimage-split.md`; the 
 ### Humboldt (Rust)
 
 At `origin/main` of Humboldt the only mentions of SafeImage are in its CI and `deny.toml` (shared job
-shape). No upload surface or requirement for hash matching is documented there, so there is nothing to
+shape), and its own roadmap marks SafeImage "not applicable" (no image upload). There is nothing to
 adopt yet. If it gains one, it depends on the crates.io version directly (F6) and needs no WASM.
 Scoping that is Humboldt's lane to start; this item stays open until it does.
 
@@ -78,8 +78,8 @@ Items not blocked by F1 to F3 are marked **ready**.
 | A3 | Conformance vectors for layers 2 to 4 from the Rust tests, in a form a TypeScript host can replay | Lets Community prove its adoption without editing its own tests | **done** (0.3.16): `wasm/vectors/*.txt` and `wasm/vectors/README.md` |
 | A0 | P1 and P2 above: provenance differences table, `NOTICE` tense | The one open provenance item | **done** (0.3.11) |
 | A4 | Reference cross-check above 512 px: frames of 2048 x 1536, 3000 x 2001 and 4096 x 4096 (exactly `MAX_FRAME_PIXELS`) added to the fixtures; hash, quality and all eight orientations match the reference bit for bit. The workerd run (Q7) is still untested above 512 px: that is the consumer's gate, not the crate's | Closes the crate-side half of the stated limit | **done** (0.3.12) |
-| A5 | Re-run `tests/reference/build.sh` and the mutation suite at release candidate, record the head SHA | Release evidence | **done** at the 0.3.30 candidate (`20b03e1b`, source-identical to the published head): `build.sh` left `reference.txt` unchanged; `mutants.py` 85 of 85 killed |
-| A6 | 0.4.0 or 1.0 stability decision: which enums stay exhaustive, what is frozen | Only after a consumer has used the API | after first adoption |
+| A5 | Re-run `tests/reference/build.sh` and the mutation suite at release candidate, record the head SHA | Release evidence | **done** at the 0.3.30 candidate (`20b03e1b`, source-identical to the published head): `build.sh` left `reference.txt` unchanged; `mutants.py` 85 of 85 killed. Re-run at 0.3.47 (`1704c28`): 92 of 92 killed; the five WebAssembly-glue mutants added in 0.3.48 are recorded in CHANGELOG |
+| A6 | 0.4.0 or 1.0 stability decision: which enums stay exhaustive, what is frozen | Only after a consumer has used the API | **held**; owner: whoever adopts first (Community, R6, after A24); waits for a real consumer's report on which enums and types hurt. Draft for that decision: `docs/STABILITY-DRAFT.md` |
 | A7 | Remove the `#![allow(dead_code)]` in `tests/support/mod.rs`: it is shared by several test crates that each use a subset (`make`, `FRAMES`, `dct_input`, `torben_cases`). Cure: make it a `publish = false` workspace member that the tests depend on (its `pub` items are then not dead code in any test crate), or split it per consumer; not another allow | CodeRipper `lint-suppression` | **done** (0.3.24) |
 | A8 | Narrow the crate-level `#![allow(unsafe_code)]` in `wasm/src/lib.rs`: `unsafe` occurs only in `lib.rs` and `evidence.rs` (the pointer-taking `extern "C"` exports and `input_slice`). Cure: drop the crate-level allow and put `#[allow(unsafe_code, reason = ...)]` on those items or on one small `mod abi`, so a new `unsafe` anywhere else fails the build. The exports themselves need `unsafe` for the C ABI and cannot be removed | CodeRipper `lint-suppression` | **done** (0.3.23) |
 | A9 | Typed TypeScript wrapper in the npm package (encode, call, decode over `si_*`), so Community does not write a private copy | PM ruling 2026-10-22 (board 228) | **done** (0.3.25); next: A10 |
@@ -95,10 +95,10 @@ Items not blocked by F1 to F3 are marked **ready**.
 | A19 | DESIGN 3.3 `viewed_by_esp(file)`, derived from "served under this case's grant" or an attested sighting. The code has only a host-set `viewed_by_operator` field on the report input | DESIGN 3.3 | **done** (0.3.37; PM re-ranked 2026-11-19): `evidence::{viewed_by_esp, ViewEvidence, ViewBasis}`; only a case-grant service or an attested sighting counts; tests in `tests/evidence.rs` |
 | A20 | DESIGN invariant I8 and section 7: retention purposes (`Audit`, `LegalPreservation`) on match data, enumerable by adapters. No such type; section 7 cites it as a mechanism | DESIGN I8, 3.3, 7 | **done** (0.3.37; PM re-ranked 2026-11-19): `evidence::{retention_purposes, RetentionPurpose}`, derived from the record (a design choice for the PM to review: the rule is in DESIGN 3.3); no stored tag, so `CaseRecord` and the WASM codec are unchanged; tests in `tests/evidence.rs` |
 | A21 | DESIGN section 3: "each layer ships as a Cargo feature". `Cargo.toml` has only `reference-support`; README says no features are needed | DESIGN 3 | **retracted** (0.3.35, PM ruling): DESIGN 3 describes modules, not per-layer features |
-| A22 | Lightbulb and Fuel as consumers (DESIGN goal 1), and Q5: does Lightbulb need the `ScreenedFrame` token at its API boundary or only at its handler. Not in Adoption above | DESIGN 1, Q5 | **held** by the Lightbulb lane (Q5); no SafeImage change until it answers |
-| A23 | Q2: does the provider accept hash-only lookup with a multi-variant array, and does it match rotations itself. `MatchRequest` is built for 1 to 8 hashes on that assumption; the answer is not recorded | DESIGN Q2 | **held** by the Community lane, from the provider's API document (neutral text only, F4) |
+| A22 | Lightbulb and Fuel as consumers (DESIGN goal 1), and Q5: does Lightbulb need the `ScreenedFrame` token at its API boundary or only at its handler. Not in Adoption above | DESIGN 1, Q5 | **held**; owner: the Lightbulb lane; waits for its answer to Q5 (does it need the `ScreenedFrame` token at its API boundary, or only at its handler); no SafeImage change before |
+| A23 | Q2: does the provider accept hash-only lookup with a multi-variant array, and does it match rotations itself. `MatchRequest` is built for 1 to 8 hashes on that assumption; the answer is not recorded | DESIGN Q2 | **held**; owner: the Community lane; waits for the provider's API document answer to Q2 (is a hash-only lookup with a multi-variant array accepted, and does the provider match rotations itself); neutral text only, F4 |
 | A24 | First npm publish: `v<version>` tag, CireSnave approves the `npm-publish` environment, the npm organisation must exist and `npm trust github` bind `npm-publish.yml`; read the registry back. Not yet recorded done | NPM-PACKAGE, Q10 | **open**, **held** by the PM (tag, org) and CireSnave (approval) |
-| A25 | Community's workerd gate on the layer 2 to 4 module and on frames above 512 px (Q7 passed only for layer 1 at 512 px) | WASM-BOUNDARY 5.4, Q7, A4 | **held** by the Community lane; the crate's side is done |
+| A25 | Community's workerd gate on the layer 2 to 4 module and on frames above 512 px (Q7 passed only for layer 1 at 512 px) | WASM-BOUNDARY 5.4, Q7, A4 | **held**; owner: the Community lane; waits for its workerd run of the layer 2 to 4 module and of frames above 512 px (Q7 stays unproven); the crate's side is done |
 
 ## Not on this roadmap
 

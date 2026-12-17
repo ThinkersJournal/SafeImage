@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Pre-1.0, a breaking
 change raises the second number (0.1.x to 0.2.0).
 
+## [0.3.48] - 2026-12-17
+
+- Tests and docs only: `examples/quickstart.rs` is the README quickstart, run in CI and compared with the README by `tests/readme.rs`; `wasm/npm/test.mjs` checks that the npm README only calls methods that exist; five more mutants for the WebAssembly glue in `tests/reference/mutants.py`, whose header now says which areas the mutants cover and which they do not; ROADMAP names the owner and exact question for each held row and is refreshed; `docs/STABILITY-DRAFT.md` drafts the A6 decision; the README quickstart names the `FrameError` type; `docs/Q7-WASM-LOOP.md` adds a local workerd run through the typed wrapper (Q7 stays unproven). No library change; not breaking. Version proposed, PM allocates.
+
 ## [0.3.47] - 2026-12-17
 
 - Docs only: `docs/Q7-WASM-LOOP.md` states only what the 512 x 512 `si_pdq_dihedral` loop measured (calls, per-call time, linear memory) and that Q7 stays unproven. No library change; not breaking. Version proposed, PM allocates.

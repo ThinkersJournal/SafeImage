@@ -45,6 +45,9 @@ jobs:
       - name: end-to-end example runs
         run: cargo run --example end_to_end
 
+      - name: quickstart example runs
+        run: cargo run --example quickstart
+
       - name: reference fixtures ran
         run: cargo test --test reference --features reference-support
 

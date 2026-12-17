@@ -309,3 +309,17 @@ fn crate_version_export_matches_the_manifest() {
     assert_eq!(crate_version_bytes(got.len() - 1), Err(ERR_OUT_TOO_SMALL));
     assert_eq!(crate_version_bytes(got.len()).unwrap(), got);
 }
+
+#[test]
+fn abi_version_is_the_documented_number() {
+    // WASM-BOUNDARY.md, loader.js and the npm tests all say 5; a change here must change them too.
+    assert_eq!(si_abi_version(), 5);
+}
+
+#[test]
+fn strongest_output_fits_exactly() {
+    let bytes = encode_outcomes(&[clean()]);
+    let len = strongest_bytes(&bytes, 1 << 12).unwrap().len();
+    assert_eq!(strongest_bytes(&bytes, len).unwrap().len(), len);
+    assert_eq!(strongest_bytes(&bytes, len - 1), Err(ERR_OUT_TOO_SMALL));
+}
