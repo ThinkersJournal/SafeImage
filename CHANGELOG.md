@@ -4,6 +4,11 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Pre-1.0, a breaking
 change raises the second number (0.1.x to 0.2.0).
 
+## [0.3.43] - 2026-12-17
+
+- CI: portfolio workflow repinned to coderipper v0.52.4 (2cd65692). Its job log prints "installed: coderipper-0.52.3" by design.
+- Docs: README quickstart; `docs/ADOPTION.md` (user-image census); ROADMAP refreshed to 0.3.42; `[package.metadata.docs.rs]`; a private file is removed. No library change; not breaking. Version proposed, PM allocates.
+
 ## [0.3.42] - 2026-12-17
 
 - CI: the `deny` job's cargo-deny action is repinned to the composite action's fixed defaults (`--all-features`, the Docker action's argument order).

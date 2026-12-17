@@ -1,6 +1,6 @@
 # Roadmap
 
-Rewritten against `origin/main` 0.3.33 (first written at 0.3.6). Order matters; each item is one PR with its own version.
+Refreshed against `origin/main` 0.3.42 (2026-12-17; first written at 0.3.6). Order matters; each item is one PR with its own version.
 Decisions that are not ours are marked **gate** and name who decides. Nothing here is a promise of dates.
 
 ## Where things stand
@@ -9,7 +9,8 @@ Decisions that are not ours are marked **gate** and name who decides. Nothing he
   (`docs/DESIGN.md` section 3). `wasm/` exposes layers 1 to 4 (ABI version 4; layer 5 stays Rust only).
 - The repository is public. `safeimage` 0.3.30 is on crates.io (F6). The npm package is built by CI
   and has a publish workflow; its first publish is row A24.
-- No consumer depends on the crate yet. Community's adoption steps 3 to 5 wait on the gates below.
+- No consumer depends on the crate yet (census 2026-12-17: `docs/ADOPTION.md`). Community's adoption steps 3 to 5 wait on the gates below.
+- Open on `main`: 0 issues, 0 PRs. Rows left are all held by someone else: A22 (Lightbulb), A23 and A25 (Community), A24 (PM and CireSnave), A6 (after first adoption). crates.io has 0.3.30; the PM publishes later versions.
 
 ## Path to the first release (the "public flip")
 
