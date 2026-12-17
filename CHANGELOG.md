@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Pre-1.0, a breaking
 change raises the second number (0.1.x to 0.2.0).
 
+## [0.3.46] - 2026-12-17
+
+- Docs and tooling only: `docs/Q7-WASM-LOOP.md` (a 512 x 512 `si_pdq_dihedral` loop measured in Node and in local workerd; the crashes of Community's 2026-10-10 spike are **not reproduced**, Q7 stays unproven) and `wasm/loop.mjs`, the bounded Node loop. No library change; not breaking. Version proposed, PM allocates.
+
 ## [0.3.45] - 2026-12-17
 
 - Tests only: the `si_crate_version` test reads the wasm crate's own manifest instead of a file outside the crate (portfolio `SUP-004` on #51, which merged at its first head before this fix). No library change; not breaking. Version proposed, PM allocates.
