@@ -14,6 +14,13 @@ reference fixtures (byte layout of the hash exports). NOT covered: the JavaScrip
 `wasm/npm/` (`npm test` runs separately), the codec in `wasm/src/codec.rs` beyond what the tests reach,
 `wasm/src/evidence.rs` and the report glue's pointer handling; a new area needs a mutant here.
 
+Isolation and parallelism: this runner is not `cargo-mutants`. It applies ONE mutant at a time,
+sequentially (mutant jobs = 1), by rewriting the single source file in place, running `cargo test`
+and restoring the file in a `finally`; no two mutants ever overlap. Every recorded run (the 92 at
+1704c28 and the wasm-glue five at 0.3.48) used the worktree's own `target/` directory
+(`CARGO_TARGET_DIR` unset, no cargo config), so no target directory is shared between mutants or
+worktrees. `CARGO_BUILD_JOBS=2` limited only rustc's own compile parallelism inside one run.
+
 usage: python tests/reference/mutants.py [name-prefix]   (a prefix runs only the mutants whose name starts with it)
 """
 import pathlib
