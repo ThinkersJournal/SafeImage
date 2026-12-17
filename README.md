@@ -14,7 +14,7 @@ The boundary and the reasoning are in [`docs/DESIGN.md`](docs/DESIGN.md).
 safeimage = "0.3"
 ```
 
-Hash one decoded frame (RGB8 bytes plus the width and height you decoded; the crate does no decoding):
+Hash one decoded frame: packed RGB8 bytes (`R, G, B` per pixel, row by row, top to bottom) plus the width and height you decoded; the crate does no decoding. `hashes[0]` is the image as given and the other seven are its rotations and flips. `quality` runs 0 to 100, higher is better, and a hash at or below the floor is unreliable:
 
 ```rust
 use safeimage::hash::{Frame, QUALITY_FLOOR_DEFAULT, pdq_dihedral};
@@ -33,7 +33,7 @@ fn main() {
 
 The full path (provider, evidence case, report) is `cargo run --example end_to_end`;
 the wiring guide for a host is [`docs/INTEGRATION.md`](docs/INTEGRATION.md).
-Every project that accepts user images uses this crate (or its npm package).
+API docs: <https://docs.rs/safeimage>.
 
 ## What it is for
 
