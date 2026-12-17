@@ -121,6 +121,12 @@ export class SafeImage {
     return this.#x.si_abi_version();
   }
 
+  /** The crate version the module was built from; hashes can change across versions, so record it beside each one. */
+  crateVersion() {
+    const { out } = this.#run("crateVersion", [], 32, (_ptrs, o) => this.#x.si_crate_version(o, 32));
+    return new TextDecoder().decode(out);
+  }
+
   // ---- layer 1 ------------------------------------------------------------------------------
 
   /**

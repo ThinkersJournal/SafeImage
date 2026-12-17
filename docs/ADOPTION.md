@@ -13,3 +13,12 @@ project that stores images in an unusual way, such as a raw base64 field, could 
 Every other project checked accepts no user images (avatars there are URLs taken from OAuth, or the
 site is static). When one gains an upload surface it adopts SafeImage first: a Rust host depends on
 the crates.io version, a TypeScript host on the npm package (`docs/NPM-PACKAGE.md`).
+
+## README trial against the registry (2026-12-17)
+
+A fresh reader, given only the published README of `safeimage` 0.3.43 (from crates.io, via `cargo add`),
+copied the Quickstart and got a working program on the first attempt: one `cargo run`, no errors or
+warnings, hash `bbebec00fbafec00bb6bec00bfaeec00ff9fec003fe9ec002365ec005745ec00` for the README's
+synthetic 64 x 64 frame. Gaps the reader named: the hash length (256 bits, 64 hex digits) is not stated,
+the `Frame::new` error type is not named, and the example leaves the "unreliable quality" branch to the
+host. An earlier README-only reading (before the pixel-layout and quality notes) is why those notes exist.

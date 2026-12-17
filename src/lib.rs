@@ -45,6 +45,10 @@
 
 extern crate alloc;
 
+/// This crate's version. A host that records which build produced a stored hash (hashes can change
+/// across versions, `docs/INTEGRATION.md`) records this string beside it.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
 pub mod classifier;
 pub mod evidence;
 pub mod hash;

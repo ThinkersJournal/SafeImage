@@ -14,7 +14,7 @@ The boundary and the reasoning are in [`docs/DESIGN.md`](docs/DESIGN.md).
 safeimage = "0.3"
 ```
 
-Hash one decoded frame: packed RGB8 bytes (`R, G, B` per pixel, row by row, top to bottom) plus the width and height you decoded; the crate does no decoding. `hashes[0]` is the image as given and the other seven are its rotations and flips. `quality` runs 0 to 100, higher is better, and a hash at or below the floor is unreliable:
+Hash one decoded frame: packed RGB8 bytes (`R, G, B` per pixel, row by row, top to bottom) plus the width and height you decoded; the crate does no decoding. `hashes[0]` is the image as given and the other seven are its rotations and flips. `quality` runs 0 to 100, higher is better, and a hash at or below the floor is unreliable. A hash is 256 bits (64 hex digits from `to_hex`):
 
 ```rust
 use safeimage::hash::{Frame, QUALITY_FLOOR_DEFAULT, pdq_dihedral};

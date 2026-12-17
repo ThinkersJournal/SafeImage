@@ -15,8 +15,8 @@ use safeimage::matcher::{
 use crate::codec::{CodecError, unavailable_from_tag, unavailable_tag};
 
 /// ABI version: bump when an export's signature or the output layout changes. 2 added the layer 2
-/// exports, 3 the layer 4 exports, 4 the layer 3 exports; layer 1's layout is unchanged.
-pub const ABI_VERSION: u32 = 4;
+/// exports, 3 the layer 4 exports, 4 the layer 3 exports, 5 `si_crate_version`; layer 1's layout is unchanged.
+pub const ABI_VERSION: u32 = 5;
 
 /// Largest structured input, in bytes. Inputs are bytes, not frames, so this is far below the
 /// isolate memory limit; a larger buffer is refused before any decoding.
@@ -65,6 +65,36 @@ pub const DIHEDRAL_OUT_LEN: usize = 8 * 32 + 1;
 #[unsafe(no_mangle)]
 pub extern "C" fn si_abi_version() -> u32 {
     ABI_VERSION
+}
+
+/// Writes the crate version (`safeimage::VERSION`, UTF-8, no terminator) at `out` and returns its
+/// length, or `ERR_OUT_TOO_SMALL` if `out_cap` is below it (nothing is written then), or
+/// `ERR_NULL_POINTER`. A host stores it beside every hash it records.
+///
+/// # Safety
+/// `out` must point to `out_cap` writable bytes in this module's memory.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn si_crate_version(out: *mut u8, out_cap: usize) -> i32 {
+    if out.is_null() {
+        return ERR_NULL_POINTER;
+    }
+    match crate_version_bytes(out_cap) {
+        Ok(v) => {
+            // SAFETY: contract above; `crate_version_bytes` returns at most `out_cap` bytes.
+            unsafe { core::slice::from_raw_parts_mut(out, v.len()) }.copy_from_slice(&v);
+            v.len() as i32
+        }
+        Err(code) => code,
+    }
+}
+
+/// The crate version bytes, or `ERR_OUT_TOO_SMALL` when `out_cap` is below their length.
+pub fn crate_version_bytes(out_cap: usize) -> Result<Vec<u8>, i32> {
+    let v = safeimage::VERSION.as_bytes();
+    if out_cap < v.len() {
+        return Err(ERR_OUT_TOO_SMALL);
+    }
+    Ok(v.to_vec())
 }
 
 /// Allocates `len` zeroed bytes in module memory and returns the pointer, never null (a

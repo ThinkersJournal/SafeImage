@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
-export declare const ABI_VERSION: 4;
+export declare const ABI_VERSION: 5;
 
 /** The module's raw exports: linear memory plus the `si_*` functions (docs/WASM-BOUNDARY.md). */
 export interface SafeImageExports {
@@ -119,6 +119,8 @@ export declare class SafeImage {
   /** `source`: the module's bytes, or an already compiled module (a worker host compiles it at deploy time). */
   static create(source: BufferSource | WebAssembly.Module): Promise<SafeImage>;
   readonly abiVersion: number;
+  /** The crate version of the module (for example "0.3.44"). Store it beside every hash you record. */
+  crateVersion(): string;
 
   // layer 1
   /** PDQ hash of one RGB frame (3 bytes per pixel, row-major). `hash` is 32 bytes in the layer 1 layout. */
