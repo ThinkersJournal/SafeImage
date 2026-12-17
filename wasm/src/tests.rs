@@ -296,12 +296,12 @@ fn vectors_file_is_current() {
 fn crate_version_export_matches_the_manifest() {
     // The export is the library's own `VERSION`, which is `CARGO_PKG_VERSION`; reading the
     // manifest text independently proves it follows the version number, not a copied literal.
-    let manifest = include_str!("../../Cargo.toml");
+    let manifest = include_str!("../Cargo.toml");
     let declared = manifest
         .lines()
         .find_map(|l| l.strip_prefix("version = \""))
         .and_then(|l| l.strip_suffix('"'))
-        .expect("version line in the root manifest");
+        .expect("version line in this crate's manifest (one version number per project)");
     let got = crate_version_bytes(32).unwrap();
     assert_eq!(core::str::from_utf8(&got).unwrap(), declared);
     // Too small: refused.
