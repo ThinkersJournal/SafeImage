@@ -4,6 +4,12 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Pre-1.0, a breaking
 change raises the second number (0.1.x to 0.2.0).
 
+## [0.3.44] - 2026-12-17
+
+### Added
+
+- `safeimage::VERSION` and the WASM export `si_crate_version(out, out_cap)` (ABI version 4 to 5, additive), with `SafeImage.crateVersion()` in the npm wrapper: a host's hash self-test can record which crate build produced a hash. A test reads the version from the manifest text and checks the export follows it. Version proposed, PM allocates.
+
 ## [0.3.43] - 2026-12-17
 
 - CI: portfolio workflow repinned to coderipper v0.52.4 (2cd65692). Its job log prints "installed: coderipper-0.52.3" by design.

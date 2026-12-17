@@ -40,7 +40,8 @@ import {
 
 const wasmPath = process.argv[2];
 const si = await SafeImage.create(readFileSync(wasmPath));
-assert.equal(si.abiVersion, 4);
+assert.equal(si.abiVersion, 5);
+assert.match(si.crateVersion(), /^\d+\.\d+\.\d+/);
 
 const fromHex = (h) => new Uint8Array(h.match(/../g)?.map((b) => parseInt(b, 16)) ?? []);
 const toHex = (b) => Array.from(b, (v) => v.toString(16).padStart(2, "0")).join("");

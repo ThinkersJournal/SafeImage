@@ -14,7 +14,7 @@ const module_ = new WebAssembly.Module(readFileSync(wasmPath));
 assert.deepEqual(WebAssembly.Module.imports(module_), [], "module must have no imports");
 const exportNames = WebAssembly.Module.exports(module_).map((e) => e.name).sort();
 assert.deepEqual(exportNames, [
-  "memory", "si_abi_version", "si_alloc", "si_backoff_secs", "si_classify_status",
+  "memory", "si_abi_version", "si_alloc", "si_crate_version", "si_backoff_secs", "si_classify_status",
   "si_deletion_window_elapsed", "si_free", "si_match_request", "si_pdq", "si_pdq_dihedral",
   "si_report_apply", "si_report_new", "si_report_next_step", "si_report_request_retract",
   "si_report_retry_failed", "si_report_sync_credentials", "si_retry_decide", "si_strongest",
@@ -27,7 +27,7 @@ assert.deepEqual(exportNames, [
 
 const inst = new WebAssembly.Instance(module_, {}); // synchronous, nothing to import
 const x = inst.exports;
-assert.equal(x.si_abi_version(), 4);
+assert.equal(x.si_abi_version(), 5);
 
 function call(fn, rgb, w, h, outLen) {
   const inPtr = x.si_alloc(rgb.length);

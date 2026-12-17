@@ -291,3 +291,21 @@ fn vectors_file_is_current() {
     }
     assert_eq!(std::fs::read_to_string(path).unwrap(), text);
 }
+
+#[test]
+fn crate_version_export_matches_the_manifest() {
+    // The export is the library's own `VERSION`, which is `CARGO_PKG_VERSION`; reading the
+    // manifest text independently proves it follows the version number, not a copied literal.
+    let manifest = include_str!("../../Cargo.toml");
+    let declared = manifest
+        .lines()
+        .find_map(|l| l.strip_prefix("version = \""))
+        .and_then(|l| l.strip_suffix('"'))
+        .expect("version line in the root manifest");
+    let got = crate_version_bytes(32).unwrap();
+    assert_eq!(core::str::from_utf8(&got).unwrap(), declared);
+    // Too small: refused.
+    assert_eq!(crate_version_bytes(2), Err(ERR_OUT_TOO_SMALL));
+    assert_eq!(crate_version_bytes(got.len() - 1), Err(ERR_OUT_TOO_SMALL));
+    assert_eq!(crate_version_bytes(got.len()).unwrap(), got);
+}

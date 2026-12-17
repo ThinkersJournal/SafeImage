@@ -66,7 +66,7 @@ codes, never credential values, never frames, never `Person` fields.
 
 ## From TypeScript (WebAssembly)
 
-`wasm/` exports layers 1 to 4 (ABI version 4; layer 5 stays Rust only) over raw linear memory with no
+`wasm/` exports layers 1 to 4 (ABI version 5; layer 5 stays Rust only) over raw linear memory with no
 imports, instantiated synchronously from a compiled module. The encodings and error codes are in
 `docs/WASM-BOUNDARY.md`, checked by `wasm/test.mjs` and replayed from `wasm/vectors/`. CI packs the module
 with a typed wrapper as an npm package (`docs/NPM-PACKAGE.md`; `wasm/npm/README.md` shows the calls), so a

@@ -3,7 +3,7 @@
 // exports are the raw pointer-and-length functions documented in docs/WASM-BOUNDARY.md.
 
 /** ABI version this package was built against; `instantiate` refuses a module that reports another. */
-export const ABI_VERSION = 4;
+export const ABI_VERSION = 5;
 
 /**
  * @param {BufferSource | WebAssembly.Module} source the module's bytes, or an already compiled module

@@ -6,7 +6,7 @@ Decisions that are not ours are marked **gate** and name who decides. Nothing he
 ## Where things stand
 
 - Layers 1 to 5 exist, are tested, and are bit-exact against the reference on the fixtures
-  (`docs/DESIGN.md` section 3). `wasm/` exposes layers 1 to 4 (ABI version 4; layer 5 stays Rust only).
+  (`docs/DESIGN.md` section 3). `wasm/` exposes layers 1 to 4 (ABI version 5; layer 5 stays Rust only).
 - The repository is public. `safeimage` 0.3.30 is on crates.io (F6). The npm package is built by CI
   and has a publish workflow; its first publish is row A24.
 - No consumer depends on the crate yet (census 2026-12-17: `docs/ADOPTION.md`). Community's adoption steps 3 to 5 wait on the gates below.
