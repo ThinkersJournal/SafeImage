@@ -6,7 +6,34 @@ accept image uploads.
 **Status: pre-1.0, published on crates.io as `safeimage`.** All five layers exist and are tested.
 The WebAssembly module (layers 1 to 4) is built in CI into an npm package (`docs/NPM-PACKAGE.md`).
 The boundary and the reasoning are in [`docs/DESIGN.md`](docs/DESIGN.md).
-A due-diligence patent sweep (not legal advice) is in [`docs/PATENT-SWEEP.md`](docs/PATENT-SWEEP.md).
+
+## Quickstart
+
+```toml
+[dependencies]
+safeimage = "0.3"
+```
+
+Hash one decoded frame (RGB8 bytes plus the width and height you decoded; the crate does no decoding):
+
+```rust
+use safeimage::hash::{Frame, QUALITY_FLOOR_DEFAULT, pdq_dihedral};
+
+fn main() {
+    let (w, h) = (64u32, 64u32);
+    let rgb: Vec<u8> = (0..w * h * 3).map(|i| (i * 7 % 256) as u8).collect();
+    let frame = Frame::new(&rgb, w, h).expect("buffer matches width x height x 3");
+    let eight = pdq_dihedral(&frame); // all eight orientations, one quality
+    if eight.quality <= QUALITY_FLOOR_DEFAULT {
+        // Unhashable or unreliable: that is "cannot scan", never "clean".
+    }
+    println!("{}", eight.hashes[0].to_hex());
+}
+```
+
+The full path (provider, evidence case, report) is `cargo run --example end_to_end`;
+the wiring guide for a host is [`docs/INTEGRATION.md`](docs/INTEGRATION.md).
+Every project that accepts user images uses this crate (or its npm package).
 
 ## What it is for
 

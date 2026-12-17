@@ -1,6 +1,6 @@
 [package]
 name = "safeimage"
-version = "0.3.42"
+version = "0.3.43"
 edition = "2024"
 rust-version = "1.91"
 description = "Known-image matching, evidence handling and report building for platforms that accept image uploads."
@@ -38,6 +38,11 @@ strip = true
 
 [dependencies]
 libm = "0.2.16"
+
+[package.metadata.docs.rs]
+# One target is enough: the crate is `no_std` plus `alloc` and has no platform code. The
+# `reference-support` feature is not API and is deliberately not documented.
+targets = ["x86_64-unknown-linux-gnu"]
 
 [features]
 # Exposes intermediate values to the reference-fixture tests. Not API; not for consumers.
