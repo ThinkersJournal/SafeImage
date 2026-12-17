@@ -26,8 +26,9 @@ to the module (`wasm` module binding, instantiated at global scope) ran the same
 Setup, in an empty directory: `npm init -y && npm i workerd --ignore-scripts` (installs `workerd` 1.20261216.1
 and its platform binary; `<pkg>/bin/workerd serve config.capnp` runs a config with one `worker` and one `wasm`
 module binding). The worker and config are about 30 lines and are not kept in the repository.
-The spike's own loop (Community, 2026-10-10) is **unread**: it is in no Community branch or worktree, and
-whether it called `si_free` is unknown.
+The spike's own loop (Community, 2026-10-10) is **unrecoverable**: per Community's report (not read by this lane)
+it lived untracked in a worktree that was removed and was never committed, so whether it called `si_free`,
+its calls per request and its `n` are unknown. Only the frame size (512 x 512) is recorded.
 
 | Request | Calls | Time | Linear memory after |
 |---|---|---|---|
@@ -40,7 +41,7 @@ whether it called `si_free` is unknown.
   10,268 ms request **if** that request ran roughly 900 calls; the spike did not log its count. This is a
   candidate for the latency climb (the per-request count rising), not a finding.
 - The crashes are **not reproduced**. The spike used a different workerd build (October), `wrangler dev`,
-  and unread code.
+  and code that cannot be recovered.
 
 ## What follows, and what does not
 
@@ -49,7 +50,7 @@ whether it called `si_free` is unknown.
 - A host that does **not** call `si_free` for the input and output of each call leaks the whole frame
   per call. At 512 x 512 that crosses 128 MiB at about call 165, which is the shape of a crash after
   a few hundred calls. The npm wrapper frees in a `finally`; a hand-written loop over the raw exports
-  may not. This is a candidate cause, not a finding: the spike's code was not read.
+  may not. This fits the crash and is a candidate, nothing more: the spike's code cannot be read.
 - Latency did not rise with iteration count in Node or in workerd in either loop, so the module's own work
   does not explain a 50 ms to 10 s climb; a rising per-request call count would.
 
