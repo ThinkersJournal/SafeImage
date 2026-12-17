@@ -4,9 +4,13 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Pre-1.0, a breaking
 change raises the second number (0.1.x to 0.2.0).
 
+## [0.3.47] - 2026-12-17
+
+- Docs only: `docs/Q7-WASM-LOOP.md` states only what the 512 x 512 `si_pdq_dihedral` loop measured (calls, per-call time, linear memory) and that Q7 stays unproven. No library change; not breaking. Version proposed, PM allocates.
+
 ## [0.3.46] - 2026-12-17
 
-- Docs and tooling only: `docs/Q7-WASM-LOOP.md` (a 512 x 512 `si_pdq_dihedral` loop measured in Node and in local workerd; the crashes of Community's 2026-10-10 spike are **not reproduced**, Q7 stays unproven) and `wasm/loop.mjs`, the bounded Node loop. No library change; not breaking. Version proposed, PM allocates.
+- Docs and tooling only: `docs/Q7-WASM-LOOP.md` (a 512 x 512 `si_pdq_dihedral` loop measured in Node and in local workerd) and `wasm/loop.mjs`, the bounded Node loop. No library change; not breaking.
 
 ## [0.3.45] - 2026-12-17
 
