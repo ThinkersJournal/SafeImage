@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Pre-1.0, a breaking
 change raises the second number (0.1.x to 0.2.0).
 
+## [0.3.50] - 2026-12-17
+
+- Docs only: README quickstart says in one sentence what to do with a JPEG or PNG (decode to RGB8 with an image library of your choice, then `Frame::new`). No library change; not breaking. Version proposed, PM allocates.
+
 ## [0.3.49] - 2026-12-17
 
 - Docs only: README quickstart gains the floor value, the order of the eight hashes, the minimum Rust version and what to do with a low-quality frame (from a registry fresh-eyes trial); `tests/reference/mutants.py` header records that mutants run one at a time in the worktree's own target directory. No library change; not breaking. Version proposed, PM allocates.
