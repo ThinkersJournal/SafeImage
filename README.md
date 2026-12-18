@@ -14,10 +14,10 @@ The boundary and the reasoning are in [`docs/DESIGN.md`](docs/DESIGN.md).
 safeimage = "0.3"
 ```
 
-Hash one decoded frame: packed RGB8 bytes (`R, G, B` per pixel, row by row, top to bottom) plus the width and height you decoded; the crate does no decoding. `hashes[0]` is the image as given and the other seven are its rotations and flips. `quality` runs 0 to 100, higher is better, and a hash at or below the floor is unreliable. A hash is 256 bits (64 hex digits from `to_hex`):
+Hash one decoded frame: packed RGB8 bytes (`R, G, B` per pixel, row by row, top to bottom) plus the width and height you decoded; the crate does no decoding. `hashes[0]` is the image as given; the other seven are, in order, rotate 90, 180 and 270, flip X, flip Y, and the two diagonal flips. `quality` runs 0 to 100, higher is better, and a hash at or below the floor (`QUALITY_FLOOR_DEFAULT`, 49) is unreliable. The crate needs Rust 1.91 or newer. A hash is 256 bits (64 hex digits from `to_hex`):
 
 ```rust
-use safeimage::hash::{Frame, FrameError, QUALITY_FLOOR_DEFAULT, pdq_dihedral};
+use safeimage::hash::{Frame, QUALITY_FLOOR_DEFAULT, pdq_dihedral};
 
 fn main() {
     let (w, h) = (64u32, 64u32);
@@ -27,14 +27,14 @@ fn main() {
         // FrameError (non-exhaustive): zero size, too many pixels, or a buffer that is not
         // width x height x 3 bytes. Any of them means "cannot scan", never "clean".
         Err(e) => {
-            let _: &FrameError = &e;
             eprintln!("cannot scan this frame: {e:?}");
             return;
         }
     };
     let eight = pdq_dihedral(&frame); // all eight orientations, one quality
     if eight.quality <= QUALITY_FLOOR_DEFAULT {
-        // Unhashable or unreliable: that is "cannot scan", never "clean".
+        // Unhashable or unreliable: that is "cannot scan", never "clean". Hold the frame
+        // (do not call it clean) and send it to your review path; do not match this hash.
     }
     println!("{}", eight.hashes[0].to_hex());
 }
