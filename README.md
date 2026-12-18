@@ -14,7 +14,7 @@ The boundary and the reasoning are in [`docs/DESIGN.md`](docs/DESIGN.md).
 safeimage = "0.3"
 ```
 
-Hash one decoded frame: packed RGB8 bytes (`R, G, B` per pixel, row by row, top to bottom) plus the width and height you decoded; the crate does no decoding. `hashes[0]` is the image as given; the other seven are, in order, rotate 90, 180 and 270, flip X, flip Y, and the two diagonal flips. `quality` runs 0 to 100, higher is better, and a hash at or below the floor (`QUALITY_FLOOR_DEFAULT`, 49) is unreliable. The crate needs Rust 1.91 or newer. A hash is 256 bits (64 hex digits from `to_hex`):
+Hash one decoded frame: packed RGB8 bytes (`R, G, B` per pixel, row by row, top to bottom) plus the width and height you decoded; the crate does no decoding, so to hash a JPEG or PNG first decode it to RGB8 with the image library of your choice and pass those bytes with its width and height to `Frame::new` (drop any alpha channel; the crate never reads EXIF, so apply a photo's rotation yourself if you want the upright image). `hashes[0]` is the image as given; the other seven are, in order, rotate 90, 180 and 270, flip X, flip Y, and the two diagonal flips. `quality` runs 0 to 100, higher is better, and a hash at or below the floor (`QUALITY_FLOOR_DEFAULT`, 49) is unreliable. The crate needs Rust 1.91 or newer. A hash is 256 bits (64 hex digits from `to_hex`):
 
 ```rust
 use safeimage::hash::{Frame, QUALITY_FLOOR_DEFAULT, pdq_dihedral};
