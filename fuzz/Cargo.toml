@@ -24,8 +24,8 @@ doc = false
 bench = false
 
 [[bin]]
-name = "wasm_codec"
-path = "fuzz_targets/wasm_codec.rs"
+name = "frame_hash"
+path = "fuzz_targets/frame_hash.rs"
 test = false
 doc = false
 bench = false
