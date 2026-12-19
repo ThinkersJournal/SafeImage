@@ -35,6 +35,8 @@ fn main() {
     if eight.quality <= QUALITY_FLOOR_DEFAULT {
         // Unhashable or unreliable: that is "cannot scan", never "clean". Hold the frame
         // (do not call it clean) and send it to your review path; do not match this hash.
+        eprintln!("hold: quality {} is at or below the floor", eight.quality);
+        return;
     }
     println!("{}", eight.hashes[0].to_hex());
 }

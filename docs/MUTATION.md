@@ -1,0 +1,42 @@
+# Mutation record
+
+`tests/reference/mutants.py` applies one hand-written mutation at a time to one source file, runs
+`cargo test --workspace --all-features` (the WebAssembly byte-layout mutants also rebuild the module and
+run `wasm/test.mjs`), and restores the file. A mutant is killed when the test run fails. Each mutation
+asserts its anchor occurs exactly once, so one that did not apply cannot count as caught.
+
+How it runs: **one mutant at a time (jobs 1), in the worktree's own `target/`** (`CARGO_TARGET_DIR`
+unset), through the build slot (`--big`). It is not `cargo-mutants`; nothing runs in parallel and
+no target directory is shared. `python tests/reference/mutants.py <prefix>[,<prefix>]` runs only the
+mutants whose name starts with a prefix (`dest:`, `codec:`, `rcodec:`, `ecodec:`, `eglue:`, `wasm:`).
+
+## Counts, and which came from before the baseline check
+
+Since 0.3.51 the runner first runs `cargo test` on the unmutated tree and stops if it fails, because a
+test run that cannot build fails for every mutant and so makes every mutant look killed. Before that
+the runner had no such check. Each earlier count below is only as good as that tree having built; the
+evidence that it did is the continuous-integration run on the same commit, not the runner.
+
+| Count | Commit | Runner check | Re-run since the check? |
+|---|---|---|---|
+| 85 of 85 | 0.3.30 candidate `20b03e1b` | none | no; the 92 of 0.3.47 include these 85 |
+| 92 of 92 | `1704c28` (0.3.47) | none; that commit's CI was green (17 of 17) | no |
+| 5 of 5 (WebAssembly glue) | 0.3.48 branch | none; the first run killed 3 of 5 and two survivors got tests, so the tree built | no |
+| 14 of 14 (`destination.rs`, codec, report codec, evidence codec, evidence glue) | 0.3.51 branch | the first run was **invalid** (a test target did not compile, so all 14 were "killed" for the wrong reason); the second run printed a passing test run before the mutants | not needed: the second run is the recorded one |
+
+So 106 mutants exist and none of the first 97 has been re-run with the baseline check. A full re-run
+(about 12 minutes plus the slot wait) is the way to close that; until then 92 of 92 is a count from
+before the check, with its commit's green CI as the only evidence the tree built.
+
+## What the mutants cover, and what they do not
+
+Covered: layers 1 to 5 (`src/hash`, `matcher`, `evidence`, `report`, `screening`, `classifier`), the
+WebAssembly glue's version export, ABI number, output and cap bounds and status mapping, the byte
+reader (`codec.rs`: bounds, flag byte, version, trailing bytes, one unavailable tag), one optional-time
+decode each in `report_codec.rs` and `evidence_codec.rs`, and the input cap and transition codes in
+`wasm/src/evidence.rs`.
+
+Not covered: the JavaScript wrapper in `wasm/npm/` (its own `npm test`), most of the encode and decode
+bodies in `report_codec.rs`, `evidence_codec.rs` and `evidence.rs` beyond the spots above, and the
+pointer handling of the `si_report_*` and `si_case_*` exports. Fuzzing (`fuzz/`) covers hex parsing
+and two decoders for panics, not for wrong answers.
