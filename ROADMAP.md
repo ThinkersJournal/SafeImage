@@ -1,6 +1,6 @@
 # Roadmap
 
-Refreshed against `origin/main` 0.3.47 (2026-12-17; first written at 0.3.6). Order matters; each item is one PR with its own version.
+Refreshed against `origin/main` 0.3.50 (2026-12-19; first written at 0.3.6). Order matters; each item is one PR with its own version.
 Decisions that are not ours are marked **gate** and name who decides. Nothing here is a promise of dates.
 
 ## Where things stand
@@ -10,7 +10,7 @@ Decisions that are not ours are marked **gate** and name who decides. Nothing he
 - The repository is public. `safeimage` 0.3.43 is on crates.io (F6; tag `v0.3.43`). The npm package is built by CI
   and has a publish workflow; its first publish is row A24 (the npm organisation and stub versions exist; the workflow run waits for CireSnave's `npm-publish` environment approval).
 - No consumer depends on the crate yet (census 2026-12-17: `docs/ADOPTION.md`). Community's adoption steps 3 to 5 wait on the gates below.
-- Open on `main`: 0 issues, 0 PRs. Rows left are all held by someone else: A22 (Lightbulb), A23 and A25 (Community), A24 (PM and CireSnave), A6 (after first adoption). crates.io has 0.3.43; the PM publishes later versions in its daily batch.
+- Open on `main`: 0 issues, 0 PRs. Rows left are all held by someone else: A22 (Lightbulb), A23 and A25 (Community), A24 (PM and CireSnave), A6 (after first adoption). crates.io has 0.3.43 (0.3.44 to 0.3.50 are not published); the PM publishes later versions in its daily batch.
 
 ## Path to the first release (the "public flip")
 
@@ -98,7 +98,7 @@ Items not blocked by F1 to F3 are marked **ready**.
 | A22 | Lightbulb and Fuel as consumers (DESIGN goal 1), and Q5: does Lightbulb need the `ScreenedFrame` token at its API boundary or only at its handler. Not in Adoption above | DESIGN 1, Q5 | **held**; owner: the Lightbulb lane; waits for its answer to Q5 (does it need the `ScreenedFrame` token at its API boundary, or only at its handler); no SafeImage change before |
 | A23 | Q2: does the provider accept hash-only lookup with a multi-variant array, and does it match rotations itself. `MatchRequest` is built for 1 to 8 hashes on that assumption; the answer is not recorded | DESIGN Q2 | **held**; owner: the Community lane; waits for the provider's API document answer to Q2 (is a hash-only lookup with a multi-variant array accepted, and does the provider match rotations itself); neutral text only, F4 |
 | A24 | First npm publish: `v<version>` tag, CireSnave approves the `npm-publish` environment, the npm organisation must exist and `npm trust github` bind `npm-publish.yml`; read the registry back. Not yet recorded done | NPM-PACKAGE, Q10 | **open**, **held** by the PM (tag, org) and CireSnave (approval) |
-| A25 | Community's workerd gate on the layer 2 to 4 module and on frames above 512 px (Q7 passed only for layer 1 at 512 px) | WASM-BOUNDARY 5.4, Q7, A4 | **held**; owner: the Community lane; waits for its workerd run of the layer 2 to 4 module and of frames above 512 px (Q7 stays unproven); the crate's side is done |
+| A25 | Community's workerd gate on the layer 2 to 4 module and on frames above 512 px (Q7 passed only for layer 1 at 512 px) | WASM-BOUNDARY 5.4, Q7, A4 | **held**; owner: the Community lane; waits for its workerd run of the layer 2 to 4 module and of frames above 512 px (Q7 stays unproven: it needs A24, CireSnave's `npm-publish` approval with the PM's tag and organisation, and then this row's run by the Community lane under production limits; not work for this lane); the crate's side is done |
 
 ## Not on this roadmap
 
