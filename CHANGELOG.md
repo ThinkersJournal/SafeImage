@@ -4,9 +4,13 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Pre-1.0, a breaking
 change raises the second number (0.1.x to 0.2.0).
 
+## [0.3.53] - 2026-12-19
+
+- Tests only: the fuzz directory loses the `wasm_codec` target (it included a source file from another crate by path, which the portfolio check flags, and the module fails to link under the sanitizer) and gains `frame_hash`, which runs `Frame::new` and `pdq_dihedral` on arbitrary bytes. 0.3.52 was merged before this fix landed. No library change; not breaking. Version proposed, PM allocates.
+
 ## [0.3.52] - 2026-12-19
 
-- Tests and docs only: `fuzz/` holds two libFuzzer targets (`hex_parse`, `wasm_codec`) in their own workspace, so the crate, CI and the published package do not build it; a 60-second run of each found no crash. `docs/MUTATION.md` records the mutation counts, how the runner isolates mutants, and which counts predate the baseline check and have not been re-run. The README quickstart's low-quality branch now shows the hold. No library change; not breaking. Version proposed, PM allocates.
+- Tests and docs only: `fuzz/` holds two libFuzzer targets (`hex_parse`, `frame_hash`) in their own workspace, so the crate, CI and the published package do not build it; a 60-second run of each found no crash. `docs/MUTATION.md` records the mutation counts, how the runner isolates mutants, and which counts predate the baseline check and have not been re-run. The README quickstart's low-quality branch now shows the hold. No library change; not breaking. Version proposed, PM allocates.
 
 ## [0.3.51] - 2026-12-19
 

@@ -38,5 +38,5 @@ decode each in `report_codec.rs` and `evidence_codec.rs`, and the input cap and 
 
 Not covered: the JavaScript wrapper in `wasm/npm/` (its own `npm test`), most of the encode and decode
 bodies in `report_codec.rs`, `evidence_codec.rs` and `evidence.rs` beyond the spots above, and the
-pointer handling of the `si_report_*` and `si_case_*` exports. Fuzzing (`fuzz/`) covers hex parsing
-and two decoders for panics, not for wrong answers.
+pointer handling of the `si_report_*` and `si_case_*` exports. Fuzzing (`fuzz/`) covers hex parsing and frame hashing for panics and a plain oracle; the WebAssembly
+decoders have only a fixed-seed random-input test.
