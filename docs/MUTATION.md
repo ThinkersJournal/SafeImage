@@ -24,9 +24,11 @@ evidence that it did is the continuous-integration run on the same commit, not t
 | 5 of 5 (WebAssembly glue) | 0.3.48 branch | none; the first run killed 3 of 5 and two survivors got tests, so the tree built | no |
 | 14 of 14 (`destination.rs`, codec, report codec, evidence codec, evidence glue) | 0.3.51 branch | the first run was **invalid** (a test target did not compile, so all 14 were "killed" for the wrong reason); the second run printed a passing test run before the mutants | not needed: the second run is the recorded one |
 
-So 106 mutants exist and none of the first 97 has been re-run with the baseline check. A full re-run
-(about 12 minutes plus the slot wait) is the way to close that; until then 92 of 92 is a count from
-before the check, with its commit's green CI as the only evidence the tree built.
+| 11 more (`report_codec.rs`, `evidence_codec.rs`, `evidence.rs`), run with the baseline check | 0.3.54 branch | yes | 10 of 11 killed in the first run; the survivor (`eglue: flag value 2 is true`) got a test and was then killed (1 of 1 re-run) |
+
+So 117 mutants exist after 0.3.54. None of the first 97 has been re-run with the baseline check. A full
+re-run (about 12 minutes plus the slot wait) closes that and is queued; until its result is recorded here,
+92 of 92 is a count from before the check, with its commit's green CI as the only evidence the tree built.
 
 ## What the mutants cover, and what they do not
 

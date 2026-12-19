@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Pre-1.0, a breaking
 change raises the second number (0.1.x to 0.2.0).
 
+## [0.3.54] - 2026-12-19
+
+- Tests only: 11 more mutants for `report_codec.rs`, `evidence_codec.rs` and `evidence.rs` (tag order, unknown tags, dropped fields, the yes/no argument); 10 killed at once, the survivor got a test (`a_yes_no_argument_is_zero_or_one_and_nothing_else`) and is killed. Run with the baseline check. `docs/MUTATION.md` records it. No library change; not breaking. Version proposed, PM allocates.
+
 ## [0.3.53] - 2026-12-19
 
 - Tests only: the fuzz directory loses the `wasm_codec` target (it included a source file from another crate by path, which the portfolio check flags, and the module fails to link under the sanitizer) and gains `frame_hash`, which runs `Frame::new` and `pdq_dihedral` on arbitrary bytes. 0.3.52 was merged before this fix landed. No library change; not breaking. Version proposed, PM allocates.
