@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Pre-1.0, a breaking
 change raises the second number (0.1.x to 0.2.0).
 
+## [0.3.52] - 2026-12-19
+
+- Tests and docs only: `fuzz/` holds two libFuzzer targets (`hex_parse`, `wasm_codec`) in their own workspace, so the crate, CI and the published package do not build it; a 60-second run of each found no crash. `docs/MUTATION.md` records the mutation counts, how the runner isolates mutants, and which counts predate the baseline check and have not been re-run. The README quickstart's low-quality branch now shows the hold. No library change; not breaking. Version proposed, PM allocates.
+
 ## [0.3.51] - 2026-12-19
 
 - Tests only: `tests/public_items.rs` tests `Hash256::from_hex` (every error path, either case), `get_bit`, `MatchRequest::from_dihedral`, `Secret::expose`, `Credentials::get`, the `BuiltReport` debug text, and a fixed-seed random-text check of hex parsing (no new dependency); `wasm/` gains tests for the codec flag byte, every unavailable tag, an absent finish time, the inclusive input cap, and random-byte input to the decoder. 14 new mutants for `destination.rs` and the codec and evidence glue (14 of 14 killed after 5 needed the new tests; 106 mutants in all, only these 14 re-run on this head). `mutants.py` now refuses to run when the unmutated tree fails `cargo test` (a tree that cannot build made every mutant look killed). ROADMAP header and the Q7 row (needs A24 and A25, not this lane). No library change; not breaking. Version proposed, PM allocates.
