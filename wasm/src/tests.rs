@@ -323,3 +323,65 @@ fn strongest_output_fits_exactly() {
     assert_eq!(strongest_bytes(&bytes, len).unwrap().len(), len);
     assert_eq!(strongest_bytes(&bytes, len - 1), Err(ERR_OUT_TOO_SMALL));
 }
+
+#[test]
+fn random_bytes_never_panic_the_outcome_decoder() {
+    // Fixed-seed xorshift: hostile input must be an error code, never a panic or an allocation spike.
+    let mut s = 0x2545_F491_4F6C_DD1Du64;
+    let mut next = || {
+        s ^= s << 13;
+        s ^= s >> 7;
+        s ^= s << 17;
+        s
+    };
+    let valid = encode_outcomes(&samples());
+    for round in 0..5_000 {
+        let len = (next() % 80) as usize;
+        let mut bytes: Vec<u8> = (0..len).map(|_| next() as u8).collect();
+        if round % 2 == 0 && !bytes.is_empty() {
+            bytes[0] = 1; // the codec version, so the body is actually parsed
+        }
+        let _ = strongest_bytes(&bytes, 64);
+        // A valid message with one byte flipped must also be handled.
+        let mut flipped = valid.clone();
+        let at = (next() as usize) % flipped.len();
+        flipped[at] ^= (next() as u8) | 1;
+        let _ = strongest_bytes(&flipped, 1 << 12);
+    }
+}
+
+#[test]
+fn a_flag_byte_is_zero_or_one_and_nothing_else() {
+    use crate::codec::{CodecError, Reader};
+    assert_eq!(Reader::new(&[1, 0]).unwrap().flag(), Ok(false));
+    assert_eq!(Reader::new(&[1, 1]).unwrap().flag(), Ok(true));
+    for bad in [2u8, 3, 255] {
+        assert_eq!(
+            Reader::new(&[1, bad]).unwrap().flag(),
+            Err(CodecError::Malformed),
+            "flag byte {bad}"
+        );
+    }
+}
+
+#[test]
+fn every_unavailable_reason_round_trips_through_its_tag() {
+    use crate::codec::{unavailable_from_tag, unavailable_tag};
+    use safeimage::matcher::Unavailable::*;
+    let all = [
+        NotConfigured,
+        Disabled,
+        Timeout,
+        ServerError,
+        Throttled,
+        CredentialsRefused,
+        MalformedResponse,
+        TestValueInProduction,
+    ];
+    for (i, u) in all.into_iter().enumerate() {
+        assert_eq!(unavailable_tag(u), i as u8, "{u:?}");
+        assert_eq!(unavailable_from_tag(i as u8), u, "tag {i}");
+    }
+    // A tag this table does not know is the alarm value, never a quiet reason.
+    assert_eq!(unavailable_from_tag(200), MalformedResponse);
+}

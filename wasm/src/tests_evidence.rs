@@ -659,3 +659,36 @@ fn layer3_vectors_file_is_current() {
     }
     assert_eq!(std::fs::read_to_string(path).unwrap(), t);
 }
+
+#[test]
+fn an_absent_finish_time_decodes_as_absent_and_a_present_one_as_itself() {
+    let open = ReportClock {
+        status: ReportStatus::Pending,
+        sent_at: vec![7],
+        finished_at: None,
+    };
+    let done = ReportClock {
+        status: ReportStatus::Finished,
+        sent_at: vec![],
+        finished_at: Some(0),
+    };
+    let got = decode_clocks(&encode_clocks(&[open, done])).unwrap();
+    assert_eq!(got[0].finished_at, None);
+    assert_eq!(got[0].sent_at, vec![7]);
+    assert_eq!(got[1].finished_at, Some(0));
+}
+
+#[test]
+fn the_input_cap_is_inclusive_for_evidence_calls() {
+    let at_cap = vec![0u8; MAX_INPUT_BYTES];
+    let over = vec![0u8; MAX_INPUT_BYTES + 1];
+    // At the cap the bytes are read (and refused as not a valid message), not refused as too large.
+    assert_ne!(
+        preserve_until_bytes(10, 0, &at_cap),
+        Err(crate::ERR_INPUT_TOO_LARGE)
+    );
+    assert_eq!(
+        preserve_until_bytes(10, 0, &over),
+        Err(crate::ERR_INPUT_TOO_LARGE)
+    );
+}

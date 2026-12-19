@@ -12,7 +12,7 @@ Rust side of the WebAssembly glue in `wasm/src/abi.rs` (version export, ABI numb
 bounds, status mapping). WASM_MUTANTS rebuild the module and run `wasm/test.mjs` against the
 reference fixtures (byte layout of the hash exports). NOT covered: the JavaScript wrapper in
 `wasm/npm/` (`npm test` runs separately), the codec in `wasm/src/codec.rs` beyond what the tests reach,
-`wasm/src/evidence.rs` and the report glue's pointer handling; a new area needs a mutant here.
+a few spots of `wasm/src/evidence.rs` and the report glue's pointer handling; a new area needs a mutant here.
 
 Isolation and parallelism: this runner is not `cargo-mutants`. It applies ONE mutant at a time,
 sequentially (mutant jobs = 1), by rewriting the single source file in place, running `cargo test`
@@ -21,7 +21,7 @@ and restoring the file in a `finally`; no two mutants ever overlap. Every record
 (`CARGO_TARGET_DIR` unset, no cargo config), so no target directory is shared between mutants or
 worktrees. `CARGO_BUILD_JOBS=2` limited only rustc's own compile parallelism inside one run.
 
-usage: python tests/reference/mutants.py [name-prefix]   (a prefix runs only the mutants whose name starts with it)
+usage: python tests/reference/mutants.py [name-prefix]   (comma-separated prefixes run only the mutants whose name starts with one of them, e.g. dest:,codec:)
 """
 import pathlib
 import subprocess
@@ -117,6 +117,20 @@ MUTANTS = [
     ("report: blank credential counts", "src/report/secret.rs", ".find(|(k, v)| k == key && !v.expose().trim().is_empty())", ".find(|(k, _)| k == key)"),
     ("report: secret debug leaks", "src/report/secret.rs", "f.write_str(\"Secret(<redacted>)\")", "write!(f, \"Secret({})\", self.0)"),
     ("report: person debug leaks", "src/report/input.rs", "f.write_str(\"Person(<redacted>)\")", "write!(f, \"Person({})\", self.name)"),
+    ("dest: label length bound", "src/report/destination.rs", "if s.len() > 64 {", "if s.len() > 65 {"),
+    ("dest: empty label", "src/report/destination.rs", "if s.is_empty() {\n        return Err(IdError::Empty);", "if false {\n        return Err(IdError::Empty);"),
+    ("dest: hyphen in label", "src/report/destination.rs", "b == b'_' || b == b'-')", "b == b'_')"),
+    ("dest: built report debug shows bytes", "src/report/destination.rs", "write!(f, \"BuiltReport {{ bytes: {} }}\", self.bytes.len())", "write!(f, \"BuiltReport {{ bytes: {:?} }}\", self.bytes)"),
+    ("codec: take bound", "wasm/src/codec.rs", "if self.rest.len() < n {", "if self.rest.len() <= n {"),
+    ("codec: flag accepts 2", "wasm/src/codec.rs", "1 => Ok(true),\n            _ => Err(CodecError::Malformed),", "1 => Ok(true),\n            _ => Ok(true),"),
+    ("codec: trailing bytes ignored", "wasm/src/codec.rs", "if self.rest.is_empty() {\n            Ok(())", "if true {\n            Ok(())"),
+    ("codec: version not checked", "wasm/src/codec.rs", "Some((&v, rest)) if v == VERSION => Ok(Reader { rest }),", "Some((_, rest)) => Ok(Reader { rest }),"),
+    ("codec: unavailable tag 5", "wasm/src/codec.rs", "5 => Unavailable::CredentialsRefused,\n        7 =>", "5 => Unavailable::MalformedResponse,\n        7 =>"),
+    ("rcodec: absent retry time is zero", "wasm/src/report_codec.rs", "let next_attempt_at = if r.flag()? { Some(r.u64()?) } else { None };", "let next_attempt_at = if r.flag()? { Some(r.u64()?) } else { Some(0) };"),
+    ("ecodec: absent finish time is zero", "wasm/src/evidence_codec.rs", "let finished_at = if r.flag()? { Some(r.u64()?) } else { None };", "let finished_at = if r.flag()? { Some(r.u64()?) } else { Some(0) };"),
+    ("eglue: input cap exclusive", "wasm/src/evidence.rs", "if b.len() > MAX_INPUT_BYTES {", "if b.len() >= MAX_INPUT_BYTES {"),
+    ("eglue: transition code", "wasm/src/evidence.rs", "pub const ERR_TRANSITION_REFUSED: i32 = -25;", "pub const ERR_TRANSITION_REFUSED: i32 = -26;"),
+    ("eglue: transition error mapped to refused", "wasm/src/evidence.rs", "Err(_) => Err(ERR_TRANSITION_REFUSED),", "Err(_) => Err(ERR_REFUSED),"),
     ("wasm: version buffer boundary", "wasm/src/abi.rs", "if out_cap < v.len() {", "if out_cap <= v.len() {"),
     ("wasm: abi version number", "wasm/src/abi.rs", "pub const ABI_VERSION: u32 = 5;", "pub const ABI_VERSION: u32 = 6;"),
     ("wasm: strongest output bound", "wasm/src/abi.rs", "if bytes.len() > out_cap {\n        return Err(ERR_OUT_TOO_SMALL);\n    }\n    Ok(bytes)", "if bytes.len() >= out_cap {\n        return Err(ERR_OUT_TOO_SMALL);\n    }\n    Ok(bytes)"),
@@ -152,10 +166,15 @@ def run_tests():
 
 
 def main():
+    # A failing baseline would make every mutant look "killed" (a test run that cannot build fails
+    # for every mutant), so the unmutated tree must pass first.
+    if not run_tests():
+        print("BASELINE FAILS: the unmutated tree does not pass `cargo test`; no mutant result means anything")
+        sys.exit(2)
     survived = []
     only = sys.argv[1] if len(sys.argv) > 1 else ""
     for name, rel, old, new in MUTANTS:
-        if not name.startswith(only):
+        if not name.startswith(tuple(only.split(","))):
             continue
         path = ROOT / rel
         original = path.read_text(encoding="utf-8")
@@ -173,7 +192,7 @@ def main():
         if ok:
             survived.append(name)
     for name, rel, old, new in WASM_MUTANTS:
-        if not name.startswith(only):
+        if not name.startswith(tuple(only.split(","))):
             continue
         path = ROOT / rel
         original = path.read_text(encoding="utf-8")
@@ -190,7 +209,7 @@ def main():
         print(("SURVIVED    " if ok else "killed      ") + name)
         if ok:
             survived.append(name)
-    total = sum(1 for m in MUTANTS + WASM_MUTANTS if m[0].startswith(only))
+    total = sum(1 for m in MUTANTS + WASM_MUTANTS if m[0].startswith(tuple(only.split(","))))
     print(f"\n{total - len(survived)} of {total} killed")
     if survived:
         print("survivors / not applied:", ", ".join(survived))
