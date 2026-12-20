@@ -6,7 +6,7 @@ change raises the second number (0.1.x to 0.2.0).
 
 ## [0.3.56] - 2026-12-20
 
-- Additive: a `wire` feature (off by default, `#[doc(hidden)]`, not API) puts the WebAssembly package's three byte-codec files in the main crate as `safeimage::wire`, so a fuzzer can reach them; `fuzz/fuzz_targets/wire_decode.rs` is the new target. The WebAssembly exports are unchanged (the same 35 `si_*` functions plus memory, no imports, ABI 5). The default build of the library is unchanged. Not breaking. Version proposed, PM allocates.
+- Additive: a `wire` feature (off by default, `#[doc(hidden)]`, not API) puts the WebAssembly package's three byte-codec files in the main crate as `safeimage::wire`, so a fuzzer can reach them; `fuzz/fuzz_targets/wire_decode.rs` is the new target. The WebAssembly module has the same 35 `si_*` exports plus memory, the same ABI 5 and 0 imports; its size is 65,012 bytes (it was 64,885 before the move). The default build of the library adds no code. Not breaking. Version proposed, PM allocates.
 
 ## [0.3.55] - 2026-12-19
 
