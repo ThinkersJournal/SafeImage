@@ -98,17 +98,19 @@ See it all together: `cargo run --example end_to_end`.
   arm, which should fail closed.
 - **MSRV** is the `rust-version` in `Cargo.toml` and is raised when a
   dependency needs it; that is noted in the changelog.
-- **Features:** none are needed for normal use. `reference-support` exists only for this
-  repository's own fixture tests and is not API.
+- **Features:** none are needed for normal use. The two that exist are not API: `reference-support`
+  (this repository's own fixture tests) and `wire` (below).
 - **`wire` feature (not API, not for hosts):** `features = ["wire"]` compiles the WebAssembly
   package's byte codecs into this crate as `safeimage::wire`, so a fuzzer or a test can call them.
-  Its contents may change in any release; hosts use the typed wrapper in
-  [`wasm/npm/`](wasm/npm/). Without the feature `safeimage::wire` does not exist and a use of it
-  fails with `E0433` (cannot find `wire` in `safeimage`).
-  The module this crate builds exports 34 `si_*` functions plus `memory` (35 exports) and imports
-  nothing. "ABI 5" is the number `si_abi_version()` returns, the interface version of that
-  module. Compared with the build before the codecs were moved into this crate, the exports and
-  ABI 5 are the same and only the built module's layout differs.
+  Its contents may change in any release. Hosts use the typed wrapper in
+  [`wasm/npm/`](wasm/npm/) (in this repository; not yet released on npm, see below). Without the
+  feature `safeimage::wire` does not exist and a use of it fails with `E0433` (cannot find `wire` in
+  `safeimage`).
+  The WebAssembly module built from `wasm/` exports 34 `si_*` functions plus its `memory` (35
+  exports) and imports nothing. "ABI 5" is the number its `si_abi_version()` export returns, the
+  module's interface version. Since 0.3.56 the codecs live in this crate instead of in `wasm/`; the
+  exports and ABI 5 are the same as before, and only the module's byte layout (its size and the
+  order of its contents) differs.
 
   ```toml
   safeimage = { version = "0.3", features = ["wire"] }
