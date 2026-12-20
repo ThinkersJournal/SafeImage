@@ -50,6 +50,10 @@ reference-support = []
 # The byte encodings the WebAssembly package shares with `fuzz/`. Additive, off by default, not API.
 wire = []
 
+[[example]]
+name = "wire"
+required-features = ["wire"]
+
 [[test]]
 name = "reference"
 required-features = ["reference-support"]

@@ -100,6 +100,26 @@ See it all together: `cargo run --example end_to_end`.
   dependency needs it; that is noted in the changelog.
 - **Features:** none are needed. `reference-support` exists only for this
   repository's own fixture tests and is not API.
+- **`wire` feature (not API, not for hosts):** `features = ["wire"]` compiles the WebAssembly
+  package's byte codecs into this crate as `safeimage::wire`, so a fuzzer or a test can call them. It
+  is off by default, so without it `safeimage::wire` does not exist and a use of it fails with
+  `E0433` (cannot find `wire` in `safeimage`). Its contents may change in any release. Hosts use the
+  typed wrapper in `wasm/npm/`. The module exports 34 `si_*` functions plus `memory` (35 exports) with
+  no imports. Same exports and ABI 5; the built module differs in layout from before the move.
+
+  ```toml
+  safeimage = { version = "0.3", features = ["wire"] }
+  ```
+
+  ```rust
+  use safeimage::wire::codec::decode_hashes;
+
+  fn main() {
+      // An empty message is refused, never a panic.
+      assert!(decode_hashes(&[]).is_err());
+      println!("ok");
+  }
+  ```
 - **WebAssembly:** `wasm/` builds a raw module with no imports for hosts that
   cannot run Rust. It is a CI artifact, not a published crate.
 - **Read [Known limits](docs/DESIGN.md#11-known-limits-read-before-relying-on-this-crate)
