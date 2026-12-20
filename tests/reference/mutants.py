@@ -154,6 +154,12 @@ MUTANTS = [
     ("conf: case failure not reported", "src/matcher/conformance.rs", "if !check(&case.expect, &got) {", "if check(&case.expect, &got) {"),
     ("conf: status failure not reported", "src/matcher/conformance.rs", "if got != MatchOutcome::Unavailable(want) {", "if got == MatchOutcome::Unavailable(want) {"),
     ("conf: oversized failure not reported", "src/matcher/conformance.rs", "if got != MatchOutcome::Unavailable(Unavailable::MalformedResponse) {", "if got == MatchOutcome::Unavailable(Unavailable::MalformedResponse) {"),
+    ("hash: default match distance", "src/hash/mod.rs", "MATCH_DISTANCE_DEFAULT: u32 = 31;", "MATCH_DISTANCE_DEFAULT: u32 = 30;"),
+    ("hash: default quality floor", "src/hash/mod.rs", "QUALITY_FLOOR_DEFAULT: u8 = 49;", "QUALITY_FLOOR_DEFAULT: u8 = 50;"),
+    ("hash: usable is strictly above the floor", "src/hash/mod.rs", "self.quality > floor", "self.quality >= floor"),
+    ("hash: pdq swaps height and width", "src/hash/mod.rs", "        frame.height() as usize,\n        frame.width() as usize,\n    );\n    Pdq { hash, quality }", "        frame.width() as usize,\n        frame.height() as usize,\n    );\n    Pdq { hash, quality }"),
+    ("hash: dihedral swaps height and width", "src/hash/mod.rs", "        frame.height() as usize,\n        frame.width() as usize,\n    );\n    Dihedral { hashes, quality }", "        frame.width() as usize,\n        frame.height() as usize,\n    );\n    Dihedral { hashes, quality }"),
+    ("hash: luma buffer size", "src/hash/mod.rs", "let n = frame.width() as usize * frame.height() as usize;", "let n = frame.width() as usize + frame.height() as usize;"),
 ]
 
 
