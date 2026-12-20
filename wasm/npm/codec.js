@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Binary encoding of the structured types that cross the boundary (docs/WASM-BOUNDARY.md section 3).
-// Mirrors wasm/src/codec.rs, report_codec.rs and evidence_codec.rs; wasm/npm/test.mjs replays the
+// Mirrors src/wire/codec.rs, report_codec.rs and evidence_codec.rs (in the main crate since 0.3.56); wasm/npm/test.mjs replays the
 // repository's conformance vectors through it so the two cannot drift.
 //
 // Conventions: version byte 1 first; integers little-endian; a string is a u32 byte length then

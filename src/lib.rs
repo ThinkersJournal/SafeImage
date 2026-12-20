@@ -55,3 +55,8 @@ pub mod hash;
 pub mod matcher;
 pub mod report;
 pub mod screening;
+
+/// The WebAssembly package's byte encodings; not API, off unless the `wire` feature is on.
+#[cfg(feature = "wire")]
+#[doc(hidden)]
+pub mod wire;

@@ -10,7 +10,7 @@ hex of the exact bytes; `code` is the export's decimal return value (negative is
 `u64` are passed as `BigInt`. `ready`, `found`, `present` and similar flags are `0` or `1`.
 An "optional time" is two fields: `present until`.
 
-The encoding is in `wasm/src/codec.rs`, `report_codec.rs` and `evidence_codec.rs`; every message starts with
+The encoding is in `src/wire/codec.rs`, `report_codec.rs` and `evidence_codec.rs`; every message starts with
 version byte `01`.
 
 ## layer2.txt

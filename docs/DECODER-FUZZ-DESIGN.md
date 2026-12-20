@@ -1,6 +1,6 @@
 # Design note: making the WebAssembly decoders fuzzable
 
-Status: a note for a ruling. No code follows until the PM rules. Written at 0.3.55 (2026-12-20).
+Status: option 1 was approved by the PM (2026-12-20) and is implemented in 0.3.56 as `src/wire/` behind the `wire` feature; `fuzz/fuzz_targets/wire_decode.rs` fuzzes the decoders. Measured at implementation: the WebAssembly module has the same 36 exports and no imports; its size went from 64,885 to 65,012 bytes (code layout, not new code), so it is not byte-identical. Written at 0.3.55 (2026-12-20); the text below is the note as ruled on.
 
 ## The gap
 

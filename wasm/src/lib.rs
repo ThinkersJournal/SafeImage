@@ -15,10 +15,11 @@
 //! Errors are returned as negative `i32` codes; a panic would abort the module (a trap) and the
 //! functions are written so that no input reaches one.
 
-pub mod codec;
 pub mod evidence;
-pub mod evidence_codec;
-pub mod report_codec;
+
+// The byte encodings live in the main crate (feature `wire`) so `fuzz/` can reach them; the paths
+// `crate::codec`, `crate::report_codec` and `crate::evidence_codec` stay what they were.
+pub use safeimage::wire::{codec, evidence_codec, report_codec};
 
 mod abi;
 pub use abi::*;

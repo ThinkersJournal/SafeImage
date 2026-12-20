@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Pre-1.0, a breaking
 change raises the second number (0.1.x to 0.2.0).
 
+## [0.3.56] - 2026-12-20
+
+- Additive: a `wire` feature (off by default, `#[doc(hidden)]`, not API) puts the WebAssembly package's three byte-codec files in the main crate as `safeimage::wire`, so a fuzzer can reach them; `fuzz/fuzz_targets/wire_decode.rs` is the new target. The WebAssembly exports are unchanged (the same 35 `si_*` functions plus memory, no imports, ABI 5). The default build of the library is unchanged. Not breaking. Version proposed, PM allocates.
+
 ## [0.3.55] - 2026-12-19
 
 - Tests and docs only: `tests/fail_closed_pins.rs` matches 22 fail-closed enums with no wildcard arm (row A6, the part that needs no adopter); `docs/DECODER-FUZZ-DESIGN.md` is a design note, for a ruling, on making the WebAssembly decoders fuzzable; 7 mutants for `matcher/conformance.rs` and 6 for `hash/mod.rs`, with three tests for the survivors; ROADMAP A6 names what still needs an adopter; `docs/MUTATION.md` records the full re-run with the baseline check (111 of 111 killed at 0.3.53) and corrects two miscounts. No library change; not breaking. Version proposed, PM allocates.
