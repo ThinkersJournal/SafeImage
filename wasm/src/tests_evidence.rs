@@ -692,3 +692,17 @@ fn the_input_cap_is_inclusive_for_evidence_calls() {
         Err(crate::ERR_INPUT_TOO_LARGE)
     );
 }
+
+#[test]
+fn a_yes_no_argument_is_zero_or_one_and_nothing_else() {
+    let clocks = encode_clocks(&[]);
+    assert!(preserve_until_bytes(10, 0, &clocks).is_ok());
+    assert!(preserve_until_bytes(10, 1, &clocks).is_ok());
+    for bad in [2u32, 3, 255, u32::MAX] {
+        assert_eq!(
+            preserve_until_bytes(10, bad, &clocks),
+            Err(crate::ERR_BAD_ARGUMENT),
+            "flag {bad}"
+        );
+    }
+}
