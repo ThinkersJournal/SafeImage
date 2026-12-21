@@ -160,17 +160,17 @@ MUTANTS = [
     ("hash: pdq swaps height and width", "src/hash/mod.rs", "        frame.height() as usize,\n        frame.width() as usize,\n    );\n    Pdq { hash, quality }", "        frame.width() as usize,\n        frame.height() as usize,\n    );\n    Pdq { hash, quality }"),
     ("hash: dihedral swaps height and width", "src/hash/mod.rs", "        frame.height() as usize,\n        frame.width() as usize,\n    );\n    Dihedral { hashes, quality }", "        frame.width() as usize,\n        frame.height() as usize,\n    );\n    Dihedral { hashes, quality }"),
     ("hash: luma buffer size", "src/hash/mod.rs", "let n = frame.width() as usize * frame.height() as usize;", "let n = frame.width() as usize + frame.height() as usize;"),
+    ("wcodec: hash words big endian", "src/wire/codec.rs", "u16::from_le_bytes([b[i * 2], b[i * 2 + 1]])", "u16::from_be_bytes([b[i * 2], b[i * 2 + 1]])"),
+    ("wcodec: outcome list ignores trailing bytes", "src/wire/codec.rs", "out.push(get_outcome(&mut r)?);\n    }\n    r.end()?;", "out.push(get_outcome(&mut r)?);\n    }"),
+    ("wcodec: hash list ignores trailing bytes", "src/wire/codec.rs", "out.push(Hash256::from_words(w));\n    }\n    r.end()?;", "out.push(Hash256::from_words(w));\n    }"),
+    ("wecodec: event tags 0 and 1 swapped", "src/wire/evidence_codec.rs", "0 => EvidenceEvent::PutSucceeded,\n        1 => EvidenceEvent::PutFailed,", "0 => EvidenceEvent::PutFailed,\n        1 => EvidenceEvent::PutSucceeded,"),
+    ("wecodec: unknown approval tag accepted", "src/wire/evidence_codec.rs", "1 => ClearApproval::Two(get_two(&mut r)?),\n        _ => return Err(CodecError::UnknownTag),", "_ => ClearApproval::Two(get_two(&mut r)?),"),
 ]
 
 
 WASM_MUTANTS = [
     ("wasm quality byte position", "wasm/src/abi.rs", "out[32] = result.quality;", "out[31] = result.quality;"),
     ("wasm dihedral stride", "wasm/src/abi.rs", "out[i * 32..i * 32 + 32].copy_from_slice(&h.to_bytes());", "out[i * 32..i * 32 + 32].copy_from_slice(&result.hashes[0].to_bytes());"),
-    ("wcodec: hash words big endian", "src/wire/codec.rs", "u16::from_le_bytes([b[i * 2], b[i * 2 + 1]])", "u16::from_be_bytes([b[i * 2], b[i * 2 + 1]])"),
-    ("wcodec: outcome list ignores trailing bytes", "src/wire/codec.rs", "out.push(get_outcome(&mut r)?);\n    }\n    r.end()?;", "out.push(get_outcome(&mut r)?);\n    }"),
-    ("wcodec: hash list ignores trailing bytes", "src/wire/codec.rs", "out.push(Hash256::from_words(w));\n    }\n    r.end()?;", "out.push(Hash256::from_words(w));\n    }"),
-    ("wecodec: event tags 0 and 1 swapped", "src/wire/evidence_codec.rs", "0 => EvidenceEvent::PutSucceeded,\n        1 => EvidenceEvent::PutFailed,", "0 => EvidenceEvent::PutFailed,\n        1 => EvidenceEvent::PutSucceeded,"),
-    ("wecodec: unknown approval tag accepted", "src/wire/evidence_codec.rs", "1 => ClearApproval::Two(get_two(&mut r)?),\n        _ => return Err(CodecError::UnknownTag),", "_ => ClearApproval::Two(get_two(&mut r)?),"),
     ("wasm length error code", "wasm/src/abi.rs", "FrameError::LengthMismatch { .. } => ERR_LENGTH_MISMATCH,", "FrameError::LengthMismatch { .. } => ERR_TOO_LARGE,"),
     ("wasm null-pointer code", "wasm/src/abi.rs", "pub const ERR_NULL_POINTER: i32 = -4;", "pub const ERR_NULL_POINTER: i32 = -5;"),
     ("wasm byte order", "src/hash/hash256.rs", "word.to_le_bytes()", "word.to_be_bytes()"),
