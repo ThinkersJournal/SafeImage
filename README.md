@@ -113,28 +113,30 @@ See it all together: `cargo run --example end_to_end`.
   order of its contents) differs.
 
   The byte layout, in short (the full rules are in
-  [`docs/WASM-BOUNDARY.md`](docs/WASM-BOUNDARY.md) section 3): a message starts with one version
-  byte, `1`. Integers are little-endian. A string is a `u32` byte length then UTF-8. An option is a
-  `0` or `1` byte then the value when it is `1`. An enum is a tag byte then its payload. A list is a
-  `u32` count then the items. A decoder refuses a wrong version, a short buffer, an unknown tag and
-  trailing bytes, each with `Err(safeimage::wire::codec::CodecError)` (`BadVersion`, `Truncated`,
-  `UnknownTag`, `TrailingBytes`) and never a panic. For an evidence event,
-  `safeimage::wire::evidence_codec::encode_event(&EvidenceEvent) -> Vec<u8>` and
-  `decode_event(&[u8]) -> Result<EvidenceEvent, CodecError>` use a tag byte after the version
-  byte: `0` put succeeded, `1` put failed and `2` object missing (these three have no payload, so
-  each is two bytes: `01 00`, `01 01`, `01 02`), and `3` decided without evidence, followed by two
-  different actor ids, each a string (`decode_event` returns `Err(CodecError::SamePerson)` if they
-  are equal; each id is checked as it is read: it must be a string that is not empty or all whitespace and is at most 128 bytes, else `Err(CodecError::Malformed)`;
-  trailing bytes give `Err(CodecError::TrailingBytes)`, a short buffer `Err(CodecError::Truncated)`, and
-  the pair is checked while it is read, before trailing bytes are looked for). The event type is
-  `safeimage::evidence::EvidenceEvent` with variants `PutSucceeded`, `PutFailed`, `ObjectMissing`
-  and `DecidedWithoutEvidence(TwoPeople)`. `ActorId::new(&str)` returns `Option<ActorId>` (`None` for a blank or
-  over-long id) and `TwoPeople::new(first, second)` returns `Result<TwoPeople, SamePerson>` (all in
-  `safeimage::evidence`), so the event is built as
-  `EvidenceEvent::DecidedWithoutEvidence(TwoPeople::new(a, b)?)` in a function that returns a `Result`.
-  Checks run in this order: the first byte (an empty buffer is `Truncated`, a version other than `1`
-  is `BadVersion`), then the tag (`UnknownTag`), then the payload as it is read, then trailing bytes,
-  so `01 01 00` is `TrailingBytes` and `01 03` followed by only one id is `Truncated`. Worked example, "decided without evidence" by `a` and `b`:
+  [`docs/WASM-BOUNDARY.md`](docs/WASM-BOUNDARY.md) section 3):
+
+  - A message starts with one version byte, `1`. Integers are little-endian. A string is a `u32`
+    byte length then UTF-8. An option is a `0` or `1` byte then the value when it is `1`. An enum
+    is a tag byte then its payload. A list is a `u32` count then the items.
+  - A decoder returns `Err(safeimage::wire::codec::CodecError)` and never panics. The checks run in
+    this order: the first byte (an empty buffer is `Truncated`, a version other than `1` is
+    `BadVersion`), then the tag (`UnknownTag`), then the payload as it is read (`Truncated`, or
+    `Malformed` for an id that is empty, all whitespace or over 128 bytes, or `SamePerson` when
+    the two ids of a pair are equal), then trailing bytes (`TrailingBytes`). So `01 01 00` is
+    `TrailingBytes` and `01 03` followed by only one id is `Truncated`.
+  - For an evidence event, `safeimage::wire::evidence_codec::encode_event(&EvidenceEvent) -> Vec<u8>`
+    and `decode_event(&[u8]) -> Result<EvidenceEvent, CodecError>` write and read a tag byte after
+    the version byte: `0` put succeeded, `1` put failed and `2` object missing (no payload, so
+    each is two bytes: `01 00`, `01 01`, `01 02`), and `3` decided without evidence, followed by
+    two different actor ids, each a string.
+  - The event type is `safeimage::evidence::EvidenceEvent` with variants `PutSucceeded`, `PutFailed`,
+    `ObjectMissing` and `DecidedWithoutEvidence(TwoPeople)`. `ActorId::new(&str)` returns
+    `Option<ActorId>` (`None` for a blank or over-long id) and `TwoPeople::new(first, second)` takes
+    two `ActorId` values and returns `Result<TwoPeople, SamePerson>` (all in `safeimage::evidence`),
+    so the event is built as `EvidenceEvent::DecidedWithoutEvidence(TwoPeople::new(a, b)?)` in a
+    function that returns a `Result`.
+
+  Worked example, "decided without evidence" by `a` and `b`:
 
   ```text
   01              version
