@@ -51,3 +51,26 @@ copy passed first). The six survivors were the ABI check in the loader (`if (fal
 `hashToHex`, the length check in `hashFromHex`, and the guards in `toU64` (negative, unsafe integer) and `toU32`
 (maximum). Pins for all six were added to `test.mjs`, and the re-run killed 15 of 15. The JavaScript is about
 1,300 lines, so 15 mutants is a sample, not coverage.
+
+### JavaScript, tool-made (`tests/reference/js_all.py <wasm>`)
+
+The script enumerates every site in `codec.js`, `loader.js` and `safeimage.js` where a comparison operator can be
+flipped, an integer literal moved by one, an `await ` dropped, or a `return <expr>;` emptied, and runs `test.mjs`
+on each in a throwaway copy (baseline first; a 60 s timeout counts as caught). Over all three files it makes 577
+mutants. First pass: 448 caught, 129 missed. The misses were the error-code table (no test compared it with the Rust
+constants), tag and flag bounds, the 128-byte actor id limit, the flag arguments of the case calls, the release
+target, and the top of the u64 range. Pins for those were added to `test.mjs`. Second pass: 530 caught, 47 missed,
+577 total, at the head that carries those pins.
+
+The 47 that remain, by reading the source (judged, not proven, equivalent):
+
+- **Buffer sizes that only add slack** (`safeimage.js` lines 36, 126, 137, 149, 161, 182, 214, 304 and 310): the
+  module writes the same bytes into a larger buffer; the smaller ones that would truncate are caught.
+- **Guards on a value that is already non-negative or never zero** (lines 105, 109, 113, 115, 404, and `<=` in the
+  free loops): the case they change (a zero-length input or output) allocates or frees nothing either way.
+- **A flag's value when the value after it is ignored** (lines 360, 371, 387: `toU64(until ?? 0)` when `until`
+  is null; lines 199, 269, 276, 290, 319 to 359: an output capacity of 0 for calls that return only a code).
+- **Loop bound of the hex digit loop** (line 68, `<` to `<=` and 16 to 17): the extra pass reads past the string and
+  writes beyond the 32-byte array, which a typed array drops silently.
+- **`codec.js` 154, 155, 202:** the reader's start offset on an empty buffer (empty is refused one line later), and
+  `Reader.raw`, which nothing calls.
