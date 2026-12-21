@@ -13,6 +13,6 @@ fn main() {
 
     // With no credentials the report holds, and holding is never the same as done.
     let held = next_step(&ReportState::new(1, false), now);
-    println!("{held:?}"); // Hold { reason: AwaitingCredentials }
+    println!("{held:?}"); // Hold(AwaitingCredentials)
     assert!(matches!(held, Step::Hold { .. }));
 }
