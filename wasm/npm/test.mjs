@@ -4,7 +4,11 @@
 // make the wrapper throw a SafeImageError with that code, whether the encoder or the module refused.
 //
 // usage: node wasm/npm/test.mjs <path to .wasm>
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import {
   CODES,
@@ -43,13 +47,31 @@ const si = await SafeImage.create(readFileSync(wasmPath));
 assert.equal(si.abiVersion, 5);
 assert.match(si.crateVersion(), /^\d+\.\d+\.\d+/);
 
-// The README's quickstart must only call methods that exist, and the names it imports must be exported.
+// The README's quick start must run as written: extract the first fenced js block, point its package
+// imports at this directory, run it, and check what it prints.
 {
   const readme = readFileSync(new URL("./README.md", import.meta.url), "utf8");
-  const block = readme.slice(readme.indexOf("```ts") + 5, readme.indexOf("```", readme.indexOf("```ts") + 5));
+  const start = readme.indexOf("```js\n") + 6;
+  const block = readme.slice(start, readme.indexOf("```", start));
   const called = [...block.matchAll(/\bsi\.(\w+)\(/g)].map((m) => m[1]);
-  assert.ok(called.length >= 3, "README quickstart calls methods on si");
+  assert.ok(called.length >= 4, "README quick start calls methods on si");
   for (const name of called) assert.equal(typeof si[name], "function", `README calls si.${name}, which does not exist`);
+  const wasmHref = pathToFileURL(resolve(wasmPath)).href;
+  const stub = "data:text/javascript," + encodeURIComponent(`export const wasmUrl = new URL(${JSON.stringify(wasmHref)});`);
+  const code = block
+    .replace('"@thinkersjournal/safeimage/node"', JSON.stringify(stub))
+    .replace('"@thinkersjournal/safeimage"', JSON.stringify(new URL("./index.js", import.meta.url).href));
+  assert.notEqual(code, block, "the README imports were rewritten");
+  const dir = mkdtempSync(join(tmpdir(), "si-readme-"));
+  const file = join(dir, "demo.mjs");
+  writeFileSync(file, code);
+  const run = spawnSync(process.execPath, [file], { encoding: "utf8" });
+  assert.equal(run.status, 0, `README quick start failed:\n${run.stderr}`);
+  assert.match(run.stdout, /^hash [0-9a-f]{64} quality \d+$/m);
+  assert.match(run.stdout, /verdict \{ kind: 'Unavailable', reason: 'Timeout' \}/);
+  assert.match(run.stdout, /step \{ kind: 'Submit' \}/);
+  assert.match(run.stdout, /refused -3 LENGTH_MISMATCH/);
+  rmSync(dir, { recursive: true, force: true });
 }
 
 const fromHex = (h) => new Uint8Array(h.match(/../g)?.map((b) => parseInt(b, 16)) ?? []);
