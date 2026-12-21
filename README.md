@@ -123,7 +123,11 @@ See it all together: `cargo run --example end_to_end`.
   byte: `0` put succeeded, `1` put failed and `2` object missing (these three have no payload, so
   each is two bytes: `01 00`, `01 01`, `01 02`), and `3` decided without evidence, followed by two
   different actor ids, each a string (`decode_event` returns `Err(CodecError::SamePerson)` if they
-  are equal). Worked example, "decided without evidence" by `a` and `b`:
+  are equal; an id is a non-blank string of at most 128 bytes, else `Err(CodecError::Malformed)`;
+  trailing bytes give `Err(CodecError::TrailingBytes)`, a short buffer `Err(CodecError::Truncated)`, and
+  the pair is checked while it is read, before trailing bytes are looked for). The event type is
+  `safeimage::evidence::EvidenceEvent` with variants `PutSucceeded`, `PutFailed`, `ObjectMissing`
+  and `DecidedWithoutEvidence(TwoPeople)`. Worked example, "decided without evidence" by `a` and `b`:
 
   ```text
   01              version
