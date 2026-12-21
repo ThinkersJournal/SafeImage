@@ -102,7 +102,8 @@ See it all together: `cargo run --example end_to_end`.
   (this repository's own fixture tests) and `wire` (below).
 - **`wire` feature (not API, not for hosts):** `features = ["wire"]` compiles the WebAssembly
   package's byte codecs into this crate as `safeimage::wire`, so a fuzzer or a test can call them.
-  Its contents may change in any release. Hosts use the typed wrapper in
+  Its contents may change in any release, and this README does not give the byte layout: it is
+  specified in [`docs/WASM-BOUNDARY.md`](docs/WASM-BOUNDARY.md) section 3. Hosts use the typed wrapper in
   [`wasm/npm/`](wasm/npm/) (in this repository; not yet released on npm, see below). Without the
   feature `safeimage::wire` does not exist and a use of it fails with `E0433` (cannot find `wire` in
   `safeimage`).
