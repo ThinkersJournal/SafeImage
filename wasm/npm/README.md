@@ -8,7 +8,7 @@ the calls below.
 
 ## Quick start
 
-This script runs as written (Node 20 or newer, the package installed; save it as `demo.mjs`):
+This script runs as written. It is an ES module, so save it with the `.mjs` extension (or set `"type": "module"` in your `package.json`); it needs Node 20 or newer and the package installed:
 
 ```js
 import { SafeImage, SafeImageError, hashToHex } from "@thinkersjournal/safeimage";
@@ -23,7 +23,7 @@ const width = 64;
 const height = 64;
 const rgb = new Uint8Array(width * height * 3).map((_, i) => (i * 7) % 256);
 const { hash, quality } = si.pdq(rgb, width, height);
-// `hash` is a 32-byte Uint8Array; `quality` is a number from 0 to 100 (higher is better; 49 or below is unreliable).
+// `hash` is a 32-byte Uint8Array; `quality` is a number from 0 to 100 (higher is better; 49 or below is unreliable, and a flat single-colour frame scores 0).
 console.log("hash", hashToHex(hash), "quality", quality); // hashToHex gives the 64 hex digits
 
 // 2. Combine what several providers said about the image. An empty list is Unavailable, never Clean.
@@ -57,10 +57,10 @@ What the calls take and return:
 - `si.strongest(outcomes)` takes an array of match outcomes: `{ kind: "Clean", listVersion, checkedAt }`,
   `{ kind: "Unavailable", reason }` (`reason` is one of `NotConfigured`, `Disabled`, `Timeout`,
   `ServerError`, `Throttled`, `CredentialsRefused`, `MalformedResponse`, `TestValueInProduction`) or
-  `{ kind: "Match", classification, matchType, details }`. It returns the strongest one.
+  `{ kind: "Match", classification, matchType, details }`. It returns the strongest one: a `Match` outranks everything, an `Unavailable` outranks a `Clean`, and an empty list is `Unavailable` with reason `NotConfigured`.
 - `si.reportNew(fileCount, credentialsReady)` returns a report state; `si.reportNextStep(state, now)`
   returns what to do next: `Submit`, `Upload` or `Describe` (with a file number), `Finish`, `Retract`,
-  `Wait` (with `until`), `Hold` or `Done`. `si.reportApply(state, step, answer, now)` takes the
+  `Wait` (with `until`), `Hold` (with a `reason`: `AwaitingCredentials` or `Failed`) or `Done`. `si.reportApply(state, step, answer, now)` takes the
   destination's answer and returns `{ state, event }`.
 
 Calls are synchronous. Times are Unix seconds: `number | bigint` in, `bigint` out.
