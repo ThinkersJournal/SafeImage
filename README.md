@@ -127,7 +127,10 @@ See it all together: `cargo run --example end_to_end`.
     (the tag byte is missing). Each id is checked as it is read, first then second, and only then
     are the two compared. "Whitespace" is Rust's `char::is_whitespace`; the 128 is a count of UTF-8
     bytes; an id whose bytes are not valid UTF-8 is `Malformed`; an id whose length runs past the
-    end of the buffer is `Truncated`, not `Malformed`.
+    end of the buffer is `Truncated`, not `Malformed`. Tags 0, 1 and 2 carry no payload (an extra
+    byte after them is `TrailingBytes`), any tag above 3 is `UnknownTag`, an id of exactly 128 bytes
+    is accepted, and UTF-8 is checked as the string is read, before the empty, whitespace and 128
+    checks.
   - For an evidence event, `safeimage::wire::evidence_codec::encode_event(&EvidenceEvent) -> Vec<u8>`
     and `decode_event(&[u8]) -> Result<EvidenceEvent, CodecError>` write and read a tag byte after
     the version byte: `0` put succeeded, `1` put failed and `2` object missing (no payload, so

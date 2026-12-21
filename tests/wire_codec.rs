@@ -138,6 +138,16 @@ fn readme_decode_edge_cases() {
     long.extend(std::iter::repeat(b'a').take(129));
     long.extend([1, 0, 0, 0, b'b']);
     assert_eq!(decode_event(&long).unwrap_err(), CodecError::Malformed);
+    // tags 0 to 2 take no payload; tags above 3 are unknown; 128 bytes is accepted
+    assert_eq!(decode_event(&[1, 0, 0]).unwrap_err(), CodecError::TrailingBytes);
+    assert_eq!(decode_event(&[1, 2, 0]).unwrap_err(), CodecError::TrailingBytes);
+    assert_eq!(decode_event(&[1, 4]).unwrap_err(), CodecError::UnknownTag);
+    let mut ok = vec![1, 3, 128, 0, 0, 0];
+    ok.extend(std::iter::repeat(b'a').take(128));
+    ok.extend([1, 0, 0, 0, b'b']);
+    assert!(decode_event(&ok).is_ok());
+    // UTF-8 is checked before the whitespace rule: 0xff is Malformed whichever way it would have been judged
+    assert_eq!(decode_event(&[1, 3, 2, 0, 0, 0, 0xff, b' ']).unwrap_err(), CodecError::Malformed);
     // the first id is checked before the second is read: a bad first id with no second id is Malformed
     assert_eq!(
         decode_event(&[1, 3, 1, 0, 0, 0, b' ']).unwrap_err(),
