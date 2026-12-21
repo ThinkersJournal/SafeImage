@@ -56,7 +56,7 @@ copy passed first). The six survivors were the ABI check in the loader (`if (fal
 
 The script enumerates every site in `codec.js`, `loader.js` and `safeimage.js` where a comparison operator can be
 flipped, an integer literal moved by one, an `await ` dropped, or a `return <expr>;` emptied, and runs `test.mjs`
-on each in a throwaway copy (baseline first; a 60 s timeout counts as caught). It makes 577 mutants. Five passes,
+on each in a throwaway copy (baseline first; a 60 s timeout counts as caught). It makes 577 mutants. Four passes,
 each after pins were added for the previous pass's survivors:
 
 | pass | caught | missed |
@@ -66,7 +66,7 @@ each after pins were added for the previous pass's survivors:
 | 3 | 559 | 18 |
 | 4 (final) | 566 | 11 |
 
-(A pass between 2 and 3 added the spy pins below; the table lists the passes whose survivor lists were triaged.)
+Pass 3 followed the first spy pins; pass 4 followed the last ones (preserveUntil and four case calls, and the failed-allocation tests).
 
 What the pins are: the error-code table against the Rust constants (both directions); tag and flag bounds; the
 128-byte actor id limit; the flag arguments and key choice of the case calls; the top of the u64 range; empty
