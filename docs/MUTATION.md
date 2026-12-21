@@ -41,3 +41,13 @@ Not covered: the JavaScript wrapper in `wasm/npm/` (its own `npm test`), most of
 bodies in `report_codec.rs`, `evidence_codec.rs` and `evidence.rs` beyond the spots above, and the
 pointer handling of the `si_report_*` and `si_case_*` exports. Fuzzing (`fuzz/`) covers hex parsing and frame hashing for panics and a plain oracle; the WebAssembly
 decoders have only a fixed-seed random-input test.
+
+## JavaScript side (`wasm/npm/`)
+
+`tests/reference/js_mutants.py <wasm>` applies 15 hand-written mutants, one at a time, to a throwaway copy of
+`wasm/npm/` (applied by hand, not by a mutation tool) and runs `wasm/npm/test.mjs` on each; a mutant is killed
+when the test exits non-zero, and each anchor must occur exactly once. The first run killed 9 of 15 (the unmutated
+copy passed first). The six survivors were the ABI check in the loader (`if (false)`), the zero padding in
+`hashToHex`, the length check in `hashFromHex`, and the guards in `toU64` (negative, unsafe integer) and `toU32`
+(maximum). Pins for all six were added to `test.mjs`, and the re-run killed 15 of 15. The JavaScript is about
+1,300 lines, so 15 mutants is a sample, not coverage.
