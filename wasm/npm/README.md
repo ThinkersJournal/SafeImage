@@ -51,7 +51,7 @@ try {
 What the calls take and return:
 
 - `si.pdq(rgb, width, height)` returns `{ hash, quality }`: `hash` is a 32-byte `Uint8Array` (use
-  `hashToHex(hash)` for the 64 hex digits, `hashFromHex(text)` for the way back) and `quality` is a
+  `hashToHex(hash)` for the 64 hex digits, `hashFromHex(text)` for the way back, which returns a plain `Uint8Array` of 32 bytes) and `quality` is a
   number from 0 to 100. `si.pdqDihedral(rgb, width, height)` returns `{ hashes, quality }` with eight
   hashes: the image as given, then rotate 90, 180 and 270, flip X, flip Y and the two diagonal flips.
 - `si.strongest(outcomes)` takes an array of match outcomes: `{ kind: "Clean", listVersion, checkedAt }` (each of those two is a string or number when you know it and `null` when you do not),
@@ -65,7 +65,7 @@ What the calls take and return:
 
 Calls are synchronous. Times are Unix seconds: `number | bigint` in, `bigint` out.
 
-A refusal is a thrown `SafeImageError` with a numeric `code` and a `codeName` (the names are in `CODES`).
+A refusal is a thrown `SafeImageError` with a numeric `code` and a `codeName` (the names are in `CODES`). The ones a first call meets: `ZERO_DIMENSION` (-1, a width or height of 0; pass an empty `Uint8Array` with 0 and 0), `TOO_LARGE` (-2), `LENGTH_MISMATCH` (-3, the buffer is not width * height * 3 bytes), `BAD_VERSION` (-8), `TRUNCATED` (-9), `UNKNOWN_TAG` (-10), `MALFORMED` (-11) and `SAME_PERSON` (-16).
 **It always means hold**: a host never treats an error as clean, cleared or deleted. A wrong argument
 type or range is a `TypeError` or `RangeError` instead (the caller's bug, not a refusal). Unknown tags
 fail closed: an unknown outcome decodes to `Unavailable`, never `Clean`.

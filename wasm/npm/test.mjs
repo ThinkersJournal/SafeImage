@@ -314,4 +314,107 @@ assert.deepEqual(decodeClocks(encodeClocks([{ status: "Finished", sentAt: [1, 2n
   assert.throws(() => toU32(4294967296), RangeError);
 }
 
+// Pins for the survivors of the tool-made mutants (tests/reference/js_all.py): see docs/MUTATION.md.
+{
+  const { CODES, encodeState, decodeState, decodeApplied, encodeStep, decodeStep, encodeStates, decodeStates, encodeCase, decodeCase, encodeOutcome, decodeOutcome, encodeTwo } = await import("./index.js");
+  const refusal = (fn, name) => assert.throws(fn, (e) => e instanceof SafeImageError && e.codeName === name, name);
+  const firstDiff = (a, b) => a.findIndex((v, i) => v !== b[i]);
+  const withByte = (bytes, i, v) => { const c = Uint8Array.from(bytes); c[i] = v; return c; };
+
+  // The code table agrees with the Rust constants, name by name (both directions).
+  {
+    const dir = new URL("../src/", import.meta.url);
+    const rust = new Map();
+    for (const f of ["abi.rs", "evidence.rs"]) {
+      for (const m of readFileSync(new URL(f, dir), "utf8").matchAll(/pub const (?:ERR_)?([A-Z][A-Z_0-9]+): i32 = (-\d+);/g)) rust.set(m[1], Number(m[2]));
+    }
+    assert.equal(rust.size, Object.keys(CODES).length, "the same number of codes");
+    for (const [name, code] of rust) assert.equal(CODES[name], code, `CODES.${name}`);
+    for (const [name, code] of Object.entries(CODES)) assert.equal(rust.get(name), code, `Rust ${name}`);
+  }
+
+  // A tag one past the end of a table, and a flag byte of 2, are refused (not read as the last value or as true).
+  {
+    const st = si.reportNew(1, true);
+    const a = encodeState(st), b = encodeState({ ...st, status: "Submitted" });
+    const at = firstDiff(a, b);
+    refusal(() => decodeState(withByte(a, at, 7)), "UNKNOWN_TAG");
+    assert.equal(decodeState(withByte(a, at, 6)).status, "Withdrawn");
+    refusal(() => decodeState(withByte(a, a.length - 1, 3)), "UNKNOWN_TAG"); // finish note one past the end
+    refusal(() => decodeState(withByte(a, 0, 2)), "BAD_VERSION");
+    const applied = decodeApplied(Uint8Array.of(...a, 0));
+    assert.deepEqual(applied, { state: decodeState(a), event: null });
+    for (let t = 0; t < 40; t++) {
+      if (t === 1 || t === 3) continue;
+      assert.equal(typeof decodeApplied(Uint8Array.of(...a, 1, t)).event.kind, "string", `event tag ${t}`);
+    }
+    const o = encodeOutcome({ kind: "Clean", listVersion: null, checkedAt: null });
+    refusal(() => decodeOutcome(withByte(o, o.length - 1, 2)), "MALFORMED");
+    const sc = encodeStates(["Pending"]);
+    refusal(() => decodeStates(withByte(sc, sc.length - 1, 5)), "UNKNOWN_TAG");
+    const hf = encodeStep({ kind: "Hold", reason: "Failed" });
+    refusal(() => decodeStep(withByte(hf, hf.length - 1, 2)), "UNKNOWN_TAG");
+    const base = { kind: "KnownHash", createdAt: 1, review: null, files: [], evidenceHold: null, destruction: null };
+    const ck = encodeCase(base), ck2 = encodeCase({ ...base, kind: "ModeratorSighting" });
+    refusal(() => decodeCase(withByte(ck, firstDiff(ck, ck2), 4)), "UNKNOWN_TAG");
+    const r0 = encodeCase({ ...base, review: { outcome: "Confirmed", at: 1 } }), r1 = encodeCase({ ...base, review: { outcome: "FalsePositive", at: 1 } });
+    refusal(() => decodeCase(withByte(r0, firstDiff(r0, r1), 2)), "UNKNOWN_TAG");
+    const m0 = encodeOutcome({ kind: "Match", classification: { kind: "Csam" }, matchType: "Near", details: [] });
+    const m1 = encodeOutcome({ kind: "Match", classification: { kind: "Csam" }, matchType: "Exact", details: [] });
+    refusal(() => decodeOutcome(withByte(m0, firstDiff(m0, m1), 2)), "UNKNOWN_TAG");
+  }
+
+  // An actor id of 128 bytes is accepted and one of 129 is refused.
+  assert.deepEqual(decodeTwo(encodeTwo(["a".repeat(128), "b"])), ["a".repeat(128), "b"]);
+  refusal(() => decodeTwo(encodeTwo(["a".repeat(129), "b"])), "MALFORMED");
+  refusal(() => decodeTwo(encodeTwo([" ", "b"])), "MALFORMED");
+  refusal(() => decodeTwo(encodeTwo(["a", "a"])), "SAME_PERSON");
+
+  // The wrapper's flag arguments and key choices reach the module.
+  {
+    const c0 = { kind: "KnownHash", createdAt: 1, review: null, files: [{ sha256Hex: "ab".repeat(32), state: "Present" }], evidenceHold: null, destruction: null };
+    const cleared = si.caseClear(c0, { kind: "Two", by: ["a", "b"] }, 10);
+    assert.equal(si.caseReaperEligibility(cleared, null, 100, false), "BeforeEnd");
+    assert.equal(si.caseReaperEligibility(cleared, 50n, 100, false), null);
+    refusal(() => si.caseBeginDestructionExpired(cleared, null, 100, false), "INELIGIBLE_BEFORE_END");
+    assert.equal(si.caseBeginDestructionExpired(cleared, 50n, 100, false).destruction.basis.kind, "ClearedAndExpired");
+    assert.equal(si.checkReleaseHold(cleared, "EvidenceKey", null, 100, true, ["a", "b"]), "BeforeEnd");
+    assert.equal(si.checkReleaseHold(cleared, "ServingKey", null, 100, true, ["a", "b"]), null);
+    assert.equal(si.checkReleaseHold(cleared, "EvidenceKey", 50n, 100, true, ["a", "b"]), null);
+    assert.equal(si.reportSyncCredentials(si.reportNew(1, true), false).status, "AwaitingCredentials");
+    assert.equal(si.reportSyncCredentials(si.reportNew(1, false), true).status, "Pending");
+    const rgb = new Uint8Array(64 * 64 * 3).map((_, i) => (i * 7) % 256);
+    assert.equal(si.pdqDihedral(rgb, 64, 64).quality, si.pdq(rgb, 64, 64).quality);
+    assert.equal(si.pdqDihedral(rgb, 64, 64).hashes.length, 8);
+  }
+
+  // No leak: every call frees what it allocated, including the output buffer. The module's memory is
+  // captured while a second wrapper is created, because the wrapper keeps its exports private.
+  {
+    let memory;
+    const real = WebAssembly.instantiate;
+    WebAssembly.instantiate = async (...args) => {
+      const r = await real(...args);
+      memory = (r.exports ?? r.instance.exports).memory;
+      return r;
+    };
+    let fresh;
+    try { fresh = await SafeImage.create(readFileSync(wasmPath)); } finally { WebAssembly.instantiate = real; }
+    assert.ok(memory instanceof WebAssembly.Memory, "captured the module's memory");
+    const rgb = new Uint8Array(32 * 32 * 3).map((_, i) => (i * 5) % 256);
+    const calls = [
+      () => fresh.pdq(rgb, 32, 32),
+      () => fresh.pdqDihedral(rgb, 32, 32),
+      () => fresh.strongest([{ kind: "Clean", listVersion: null, checkedAt: null }]),
+      () => fresh.reportNextStep(fresh.reportNew(1, true), 5),
+    ];
+    for (const call of calls) {
+      for (let i = 0; i < 50; i++) call(); // warm up
+      const before = memory.buffer.byteLength;
+      for (let i = 0; i < 2000; i++) call();
+      assert.equal(memory.buffer.byteLength, before, `${call} leaks module memory`);
+    }
+  }
+}
+
 console.log(`wrapper ok: ${counts.l2} layer 2, ${counts.l4} layer 4 and ${counts.l3} layer 3 vectors replayed through the typed API`);
