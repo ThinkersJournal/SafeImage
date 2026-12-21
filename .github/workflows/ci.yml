@@ -48,6 +48,9 @@ jobs:
       - name: quickstart example runs
         run: cargo run --example quickstart
 
+      - name: report example runs
+        run: cargo run --example report_step
+
       - name: reference fixtures ran
         run: cargo test --test reference --features reference-support
 

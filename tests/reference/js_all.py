@@ -121,6 +121,7 @@ def fresh(parent):
     d = pathlib.Path(tempfile.mkdtemp(prefix="jsall-", dir=parent))
     shutil.copytree(NPM, d / "wasm" / "npm")
     shutil.copytree(ROOT / "wasm" / "vectors", d / "wasm" / "vectors")
+    shutil.copytree(ROOT / "wasm" / "src", d / "wasm" / "src")  # test.mjs compares the code table with the Rust constants
     return d
 
 

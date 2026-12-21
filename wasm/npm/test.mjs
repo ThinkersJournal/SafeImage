@@ -316,7 +316,7 @@ assert.deepEqual(decodeClocks(encodeClocks([{ status: "Finished", sentAt: [1, 2n
 
 // Pins for the survivors of the tool-made mutants (tests/reference/js_all.py): see docs/MUTATION.md.
 {
-  const { CODES, encodeState, decodeState, decodeApplied, encodeStep, decodeStep, encodeStates, decodeStates, encodeCase, decodeCase, encodeOutcome, decodeOutcome, encodeTwo } = await import("./index.js");
+  const { CODES, toU64, encodeState, decodeState, decodeApplied, encodeStep, decodeStep, encodeStates, decodeStates, encodeCase, decodeCase, encodeOutcome, decodeOutcome, encodeTwo } = await import("./index.js");
   const refusal = (fn, name) => assert.throws(fn, (e) => e instanceof SafeImageError && e.codeName === name, name);
   const firstDiff = (a, b) => a.findIndex((v, i) => v !== b[i]);
   const withByte = (bytes, i, v) => { const c = Uint8Array.from(bytes); c[i] = v; return c; };
@@ -381,6 +381,15 @@ assert.deepEqual(decodeClocks(encodeClocks([{ status: "Finished", sentAt: [1, 2n
     assert.equal(si.checkReleaseHold(cleared, "EvidenceKey", null, 100, true, ["a", "b"]), "BeforeEnd");
     assert.equal(si.checkReleaseHold(cleared, "ServingKey", null, 100, true, ["a", "b"]), null);
     assert.equal(si.checkReleaseHold(cleared, "EvidenceKey", 50n, 100, true, ["a", "b"]), null);
+    assert.equal(si.caseReaperEligibility(cleared, 50n, 100, true), "SharedFile");
+    refusal(() => si.caseBeginDestructionExpired(cleared, 50n, 100, true), "INELIGIBLE_SHARED_FILE");
+    assert.throws(() => si.checkReleaseHold(cleared, "Bogus", 50n, 100, true, ["a", "b"]), TypeError);
+    assert.equal(si.checkReleaseHold(cleared, "ServingKey", 50n, 100, false, ["a", "b"]), "EvidenceCopyNotHeld");
+    assert.equal(si.checkReleaseHold(cleared, "ServingKey", 50n, 100, true, ["a", "b"]), null);
+    assert.equal(si.checkReleaseHold(cleared, "EvidenceKey", 50n, 100, false, ["a", "b"]), null);
+    assert.deepEqual(decodeState(encodeState({ ...si.reportNew(1, true), abandonedIds: ["x", "yy"] })).abandonedIds, ["x", "yy"]);
+    assert.equal(toU64(2n ** 64n - 1n), 2n ** 64n - 1n);
+    assert.throws(() => toU64(2n ** 64n), RangeError);
     assert.equal(si.reportSyncCredentials(si.reportNew(1, true), false).status, "AwaitingCredentials");
     assert.equal(si.reportSyncCredentials(si.reportNew(1, false), true).status, "Pending");
     const rgb = new Uint8Array(64 * 64 * 3).map((_, i) => (i * 7) % 256);

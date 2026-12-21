@@ -30,7 +30,7 @@ res = []
 for name, f, old, new in M:
     d = pathlib.Path(tempfile.mkdtemp(prefix="jsmut-"))
     shutil.copytree(SRC / "wasm" / "npm", d / "wasm" / "npm")
-    shutil.copytree(SRC / "wasm" / "vectors", d / "wasm" / "vectors")
+    shutil.copytree(SRC / "wasm" / "vectors", d / "wasm" / "vectors"); shutil.copytree(SRC / "wasm" / "src", d / "wasm" / "src")
     p = d / "wasm" / "npm" / f
     t = p.read_text(encoding="utf-8")
     n = t.count(old)
@@ -42,7 +42,7 @@ for name, f, old, new in M:
     shutil.rmtree(d, ignore_errors=True)
 # control: unmutated copy passes
 d = pathlib.Path(tempfile.mkdtemp(prefix="jsmut-"))
-shutil.copytree(SRC / "wasm" / "npm", d / "wasm" / "npm"); shutil.copytree(SRC / "wasm" / "vectors", d / "wasm" / "vectors")
+shutil.copytree(SRC / "wasm" / "npm", d / "wasm" / "npm"); shutil.copytree(SRC / "wasm" / "vectors", d / "wasm" / "vectors"); shutil.copytree(SRC / "wasm" / "src", d / "wasm" / "src")
 r = subprocess.run(["node", str(d / "wasm" / "npm" / "test.mjs"), WASM], capture_output=True, text=True)
 print("baseline (unmutated copy) exit", r.returncode); shutil.rmtree(d, ignore_errors=True)
 for n, s in res: print(f"{s:12} {n}")

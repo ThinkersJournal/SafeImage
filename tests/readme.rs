@@ -42,3 +42,15 @@ fn readme_wire_example_is_the_example() {
     let example = include_str!("../examples/wire.rs");
     assert_eq!(code_of(&block), code_of(example));
 }
+
+#[test]
+fn readme_report_example_is_the_example() {
+    let readme = include_str!("../README.md");
+    let start = readme
+        .find("```rust\nuse safeimage::report::")
+        .expect("README report block");
+    let body = &readme[start + "```rust\n".len()..];
+    let block = &body[..body.find("```").expect("closing fence")];
+    let example = include_str!("../examples/report_step.rs");
+    assert_eq!(code_of(block), code_of(example));
+}

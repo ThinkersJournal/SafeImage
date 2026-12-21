@@ -46,6 +46,34 @@ The full path (provider, evidence case, report) is `cargo run --example end_to_e
 the wiring guide for a host is [`docs/INTEGRATION.md`](docs/INTEGRATION.md).
 API docs: <https://docs.rs/safeimage>.
 
+## Reports (layer 4)
+
+A report is a plain value, `safeimage::report::ReportState`, that you store between calls. `ReportState::new(file_count,
+credentials_ready)` makes one, and `next_step(&state, now)` says what to do next as a `Step`: `Submit`, `Upload` or
+`Describe` (with a file number), `Finish`, `Retract`, `Wait` (with a time), `Hold` (with a reason) or `Done`. After
+you carry a step out, `apply(...)` takes the destination's answer and returns the new state. The crate sends nothing and
+reads no clock: you pass `now` in Unix seconds. A `Hold` means stop and ask a person, never "done". The whole
+path with a provider and an evidence case is `cargo run --example end_to_end`.
+
+```rust
+use safeimage::report::{ReportState, Step, next_step};
+
+fn main() {
+    // A report for one file, with the destination's credentials in place. `ReportState` is a plain
+    // value you store between calls; the crate keeps no state.
+    let state = ReportState::new(1, true);
+    let now = 1_700_000_000; // Unix seconds, supplied by you; the crate never reads a clock
+    let step = next_step(&state, now);
+    println!("{step:?}"); // Submit
+    assert!(matches!(step, Step::Submit));
+
+    // With no credentials the report holds, and holding is never the same as done.
+    let held = next_step(&ReportState::new(1, false), now);
+    println!("{held:?}"); // Hold { reason: AwaitingCredentials }
+    assert!(matches!(held, Step::Hold { .. }));
+}
+```
+
 ## What it is for
 
 A platform that stores user images owes its users, and the law, a way to keep
