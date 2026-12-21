@@ -23,12 +23,11 @@ evidence that it did is the continuous-integration run on the same commit, not t
 | 92 of 92 | `1704c28` (0.3.47) | none; that commit's CI was green (17 of 17) | no |
 | 5 of 5 (WebAssembly glue) | 0.3.48 branch | none; the first run killed 3 of 5 and two survivors got tests, so the tree built | no |
 | 14 of 14 (`destination.rs`, codec, report codec, evidence codec, evidence glue) | 0.3.51 branch | the first run was **invalid** (a test target did not compile, so all 14 were "killed" for the wrong reason); the second run printed a passing test run before the mutants | not needed: the second run is the recorded one |
-
 | 11 more (`report_codec.rs`, `evidence_codec.rs`, `evidence.rs`), run with the baseline check | 0.3.54 branch | yes | 10 of 11 killed in the first run; the survivor (`eglue: flag value 2 is true`) got a test and was then killed (1 of 1 re-run) |
 
-So 117 mutants exist after 0.3.54. None of the first 97 has been re-run with the baseline check. A full
-re-run (about 12 minutes plus the slot wait) closes that and is queued; until its result is recorded here,
-92 of 92 is a count from before the check, with its commit's green CI as the only evidence the tree built.
+| **111 of 111**, every mutant in the file at 0.3.53 (`8d10a81`) | 0.3.53 `main`, fresh worktree | yes (baseline `cargo test` passed first) | this is the re-run; it confirms the earlier counts |
+
+The file held 122 mutants at 0.3.54 (111 + the 11 above). 0.3.55 adds 7 for `src/matcher/conformance.rs` (`conf:`), run with the baseline check: 5 of 7 killed at first; the two survivors (the `Unavailable` reason not compared, and an oversized body of exactly the cap) got tests in `tests/matcher.rs` and the re-run killed 7 of 7. That makes 129. It also adds 6 for `src/hash/mod.rs` (`hash:`), run with the baseline check: 4 of 6 killed at first; the two survivors (the default quality floor, and `is_usable` being strictly above the floor) got a test in `tests/public_items.rs` and the re-run killed 6 of 6. That makes 135. Earlier text in this file said 106 and 117; those were miscounts, and the numbers here come from counting the entries in `tests/reference/mutants.py`. The 111 run covers every mutant that existed before 0.3.54, so the 92 of 92 and the other pre-check counts now stand on a run that proved the tree built. Only the 11 of 0.3.54 were not in that run; they have their own check-gated run above.
 
 ## What the mutants cover, and what they do not
 

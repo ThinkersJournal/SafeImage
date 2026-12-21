@@ -198,3 +198,16 @@ fn a_built_report_debug_prints_the_size_only() {
     };
     assert_eq!(format!("{r:?}"), "BuiltReport { bytes: 13 }");
 }
+
+#[test]
+fn the_default_quality_floor_is_49_and_usable_means_strictly_above() {
+    use safeimage::hash::{Hash256, Pdq, QUALITY_FLOOR_DEFAULT};
+    assert_eq!(QUALITY_FLOOR_DEFAULT, 49);
+    let at = |quality| Pdq {
+        hash: Hash256::zero(),
+        quality,
+    };
+    assert!(!at(QUALITY_FLOOR_DEFAULT).is_usable(QUALITY_FLOOR_DEFAULT));
+    assert!(at(QUALITY_FLOOR_DEFAULT + 1).is_usable(QUALITY_FLOOR_DEFAULT));
+    assert!(!at(0).is_usable(0));
+}

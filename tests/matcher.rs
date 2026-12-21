@@ -431,3 +431,38 @@ fn list_matcher_fails_closed_without_a_list() {
         assert!(!out.is_clean());
     }
 }
+
+/// Accepts a body of exactly the cap as clean, and rejects anything over it: the suite must send
+/// one byte over the cap, not exactly the cap, or this conformant profile would be reported.
+struct EdgeOfCap;
+
+impl ProviderProtocol for EdgeOfCap {
+    fn request(&self, r: &MatchRequest) -> Result<HttpRequestSpec, ProtocolError> {
+        Toy.request(r)
+    }
+
+    fn interpret(&self, r: &MatchRequest, resp: &HttpResponseSpec) -> MatchOutcome {
+        if resp.status == 200 && resp.body.len() == MAX_RESPONSE_BYTES {
+            return MatchOutcome::Clean(CleanBasis::default());
+        }
+        Toy.interpret(r, resp)
+    }
+}
+
+#[test]
+fn the_suite_sends_one_byte_over_the_cap() {
+    assert_eq!(conformance_failures(&EdgeOfCap, &[]), Vec::<String>::new());
+}
+
+#[test]
+fn the_suite_compares_the_unavailable_reason() {
+    // `CLEAN-NEAR` interprets to MalformedResponse, so expecting Timeout must be reported.
+    let wrong = vec![case(
+        "wrong reason",
+        b"CLEAN-NEAR",
+        Expect::Unavailable(Unavailable::Timeout),
+    )];
+    let failures = conformance_failures(&Toy, &wrong);
+    assert_eq!(failures.len(), 1, "{failures:?}");
+    assert!(failures[0].contains("wrong reason"));
+}

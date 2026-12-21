@@ -147,6 +147,19 @@ MUTANTS = [
     ("wasm: strongest output bound", "wasm/src/abi.rs", "if bytes.len() > out_cap {\n        return Err(ERR_OUT_TOO_SMALL);\n    }\n    Ok(bytes)", "if bytes.len() >= out_cap {\n        return Err(ERR_OUT_TOO_SMALL);\n    }\n    Ok(bytes)"),
     ("wasm: within_cap inclusive", "wasm/src/abi.rs", "i32::from(body_len <= cap)", "i32::from(body_len < cap)"),
     ("wasm: status outside u16", "wasm/src/abi.rs", "Err(_) => 1 + i32::from(unavailable_tag(Unavailable::MalformedResponse)),", "Err(_) => 1 + i32::from(unavailable_tag(Unavailable::Timeout)),"),
+    ("conf: Clean expectation never matches", "src/matcher/conformance.rs", "(Expect::Clean, MatchOutcome::Clean(_)) => true,", "(Expect::Clean, MatchOutcome::Clean(_)) => false,"),
+    ("conf: Unavailable reason not compared", "src/matcher/conformance.rs", "(Expect::Unavailable(a), MatchOutcome::Unavailable(b)) => a == b,", "(Expect::Unavailable(a), MatchOutcome::Unavailable(b)) => { let _ = (a, b); true }"),
+    ("conf: oversized body is exactly the cap", "src/matcher/conformance.rs", "body: vec![b' '; MAX_RESPONSE_BYTES + 1],", "body: vec![b' '; MAX_RESPONSE_BYTES],"),
+    ("conf: junk accepted if Unavailable is not required", "src/matcher/conformance.rs", "if !matches!(got, MatchOutcome::Unavailable(_)) {", "if matches!(got, MatchOutcome::Unavailable(_)) {"),
+    ("conf: case failure not reported", "src/matcher/conformance.rs", "if !check(&case.expect, &got) {", "if check(&case.expect, &got) {"),
+    ("conf: status failure not reported", "src/matcher/conformance.rs", "if got != MatchOutcome::Unavailable(want) {", "if got == MatchOutcome::Unavailable(want) {"),
+    ("conf: oversized failure not reported", "src/matcher/conformance.rs", "if got != MatchOutcome::Unavailable(Unavailable::MalformedResponse) {", "if got == MatchOutcome::Unavailable(Unavailable::MalformedResponse) {"),
+    ("hash: default match distance", "src/hash/mod.rs", "MATCH_DISTANCE_DEFAULT: u32 = 31;", "MATCH_DISTANCE_DEFAULT: u32 = 30;"),
+    ("hash: default quality floor", "src/hash/mod.rs", "QUALITY_FLOOR_DEFAULT: u8 = 49;", "QUALITY_FLOOR_DEFAULT: u8 = 50;"),
+    ("hash: usable is strictly above the floor", "src/hash/mod.rs", "self.quality > floor", "self.quality >= floor"),
+    ("hash: pdq swaps height and width", "src/hash/mod.rs", "        frame.height() as usize,\n        frame.width() as usize,\n    );\n    Pdq { hash, quality }", "        frame.width() as usize,\n        frame.height() as usize,\n    );\n    Pdq { hash, quality }"),
+    ("hash: dihedral swaps height and width", "src/hash/mod.rs", "        frame.height() as usize,\n        frame.width() as usize,\n    );\n    Dihedral { hashes, quality }", "        frame.width() as usize,\n        frame.height() as usize,\n    );\n    Dihedral { hashes, quality }"),
+    ("hash: luma buffer size", "src/hash/mod.rs", "let n = frame.width() as usize * frame.height() as usize;", "let n = frame.width() as usize + frame.height() as usize;"),
 ]
 
 
