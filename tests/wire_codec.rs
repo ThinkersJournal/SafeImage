@@ -74,3 +74,40 @@ fn readme_worked_event_bytes() {
     assert_eq!(encode_event(&e), bytes);
     assert_eq!(decode_event(&bytes), Ok(e));
 }
+
+/// The bytes in the README's worked byte table: on each line, the leading two-digit hex tokens.
+fn readme_table_bytes() -> Vec<u8> {
+    let readme = include_str!("../README.md");
+    let start = readme.find("  ```text\n  01 ").expect("README byte table");
+    let body = &readme[start + "  ```text\n".len()..];
+    let block = &body[..body.find("```").expect("closing fence")];
+    let mut out = Vec::new();
+    for line in block.lines() {
+        for tok in line.split_whitespace() {
+            if tok.len() == 2 && tok.bytes().all(|b| b.is_ascii_hexdigit()) {
+                out.push(u8::from_str_radix(tok, 16).unwrap());
+            } else {
+                break;
+            }
+        }
+    }
+    out
+}
+
+#[test]
+fn readme_byte_table_is_what_the_encoder_writes() {
+    let two = TwoPeople::new(ActorId::new("a").unwrap(), ActorId::new("b").unwrap()).unwrap();
+    let e = EvidenceEvent::DecidedWithoutEvidence(two);
+    let table = readme_table_bytes();
+    assert_eq!(table.len(), 12, "the table holds 12 bytes");
+    assert_eq!(encode_event(&e), table);
+    assert_eq!(decode_event(&table), Ok(e));
+    // Known-bad control: one flipped byte in the table no longer matches, and does not decode to it.
+    let mut bad = table.clone();
+    bad[6] ^= 1; // the id byte "a" becomes "`"
+    assert_ne!(encode_event(&EvidenceEvent::PutSucceeded), bad);
+    assert_ne!(
+        decode_event(&bad).ok().map(|x| encode_event(&x)),
+        Some(table)
+    );
+}

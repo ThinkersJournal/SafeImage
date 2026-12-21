@@ -117,17 +117,19 @@ See it all together: `cargo run --example end_to_end`.
   byte, `1`. Integers are little-endian. A string is a `u32` byte length then UTF-8. An option is a
   `0` or `1` byte then the value when it is `1`. An enum is a tag byte then its payload. A list is a
   `u32` count then the items. A decoder refuses a wrong version, a short buffer, an unknown tag and
-  trailing bytes, each with `Err(CodecError)` and never a panic. For an evidence event,
+  trailing bytes, each with `Err(safeimage::wire::codec::CodecError)` (`BadVersion`, `Truncated`,
+  `UnknownTag`, `TrailingBytes`) and never a panic. For an evidence event,
   `safeimage::wire::evidence_codec::encode_event(&EvidenceEvent) -> Vec<u8>` and
   `decode_event(&[u8]) -> Result<EvidenceEvent, CodecError>` use a tag byte after the version
   byte: `0` put succeeded, `1` put failed and `2` object missing (these three have no payload, so
   each is two bytes: `01 00`, `01 01`, `01 02`), and `3` decided without evidence, followed by two
   different actor ids, each a string (`decode_event` returns `Err(CodecError::SamePerson)` if they
-  are equal; an id is a non-blank string of at most 128 bytes, else `Err(CodecError::Malformed)`;
+  are equal; each id is checked as it is read: it must be a string that is not empty or all whitespace and is at most 128 bytes, else `Err(CodecError::Malformed)`;
   trailing bytes give `Err(CodecError::TrailingBytes)`, a short buffer `Err(CodecError::Truncated)`, and
   the pair is checked while it is read, before trailing bytes are looked for). The event type is
   `safeimage::evidence::EvidenceEvent` with variants `PutSucceeded`, `PutFailed`, `ObjectMissing`
-  and `DecidedWithoutEvidence(TwoPeople)`. Worked example, "decided without evidence" by `a` and `b`:
+  and `DecidedWithoutEvidence(TwoPeople)`, where `TwoPeople::new(ActorId::new("a")?, ActorId::new("b")?)`
+  builds the pair (both in `safeimage::evidence`). Worked example, "decided without evidence" by `a` and `b`:
 
   ```text
   01              version
