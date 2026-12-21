@@ -148,6 +148,25 @@ fn readme_decode_edge_cases() {
     assert!(decode_event(&ok).is_ok());
     // UTF-8 is checked before the whitespace rule: 0xff is Malformed whichever way it would have been judged
     assert_eq!(decode_event(&[1, 3, 2, 0, 0, 0, 0xff, b' ']).unwrap_err(), CodecError::Malformed);
+    // string read order: length prefix, bytes, UTF-8, then the id rules
+    assert_eq!(decode_event(&[1, 3, 1, 0]).unwrap_err(), CodecError::Truncated);
+    assert_eq!(decode_event(&[1, 3, 200, 0, 0, 0, b'a']).unwrap_err(), CodecError::Truncated);
+    // trailing byte after tag 3
+    assert_eq!(
+        decode_event(&[1, 3, 1, 0, 0, 0, b'a', 1, 0, 0, 0, b'b', 0]).unwrap_err(),
+        CodecError::TrailingBytes
+    );
+    // same person is exact string equality
+    assert!(decode_event(&[1, 3, 1, 0, 0, 0, b'a', 1, 0, 0, 0, b'A']).is_ok());
+    assert_eq!(
+        decode_event(&[1, 3, 1, 0, 0, 0, b'a', 1, 0, 0, 0, b'a']).unwrap_err(),
+        CodecError::SamePerson
+    );
+    // U+2003 (EM SPACE) is Unicode White_Space
+    assert_eq!(
+        decode_event(&[1, 3, 3, 0, 0, 0, 0xe2, 0x80, 0x83, 1, 0, 0, 0, b'b']).unwrap_err(),
+        CodecError::Malformed
+    );
     // the first id is checked before the second is read: a bad first id with no second id is Malformed
     assert_eq!(
         decode_event(&[1, 3, 1, 0, 0, 0, b' ']).unwrap_err(),

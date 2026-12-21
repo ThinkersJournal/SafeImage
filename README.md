@@ -129,8 +129,11 @@ See it all together: `cargo run --example end_to_end`.
     bytes; an id whose bytes are not valid UTF-8 is `Malformed`; an id whose length runs past the
     end of the buffer is `Truncated`, not `Malformed`. Tags 0, 1 and 2 carry no payload (an extra
     byte after them is `TrailingBytes`), any tag above 3 is `UnknownTag`, an id of exactly 128 bytes
-    is accepted, and UTF-8 is checked as the string is read, before the empty, whitespace and 128
-    checks.
+    is accepted, and each string is read in this order: its 4-byte length (fewer than 4 bytes left is
+    `Truncated`), then that many bytes (a length past the end is `Truncated`, even for an id that
+    would also be over 128), then UTF-8, then the empty, all-whitespace and over-128 checks.
+    "Whitespace" is the Unicode `White_Space` property. Trailing bytes are refused after tag 3 too,
+    and two ids are the same person only if they are the same string exactly (`a` and `A` differ).
   - For an evidence event, `safeimage::wire::evidence_codec::encode_event(&EvidenceEvent) -> Vec<u8>`
     and `decode_event(&[u8]) -> Result<EvidenceEvent, CodecError>` write and read a tag byte after
     the version byte: `0` put succeeded, `1` put failed and `2` object missing (no payload, so
