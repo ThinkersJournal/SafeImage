@@ -4,12 +4,15 @@
 //! round-trip tests did not catch.
 #![cfg(feature = "wire")]
 
+use safeimage::evidence::EvidenceEvent;
 use safeimage::evidence::{ActorId, ClearApproval, TwoPeople};
 use safeimage::matcher::{MatchOutcome, Unavailable};
 use safeimage::wire::codec::{
     CodecError, VERSION, decode_hashes, decode_outcomes, encode_outcomes,
 };
-use safeimage::wire::evidence_codec::{decode_approval, encode_approval};
+use safeimage::wire::evidence_codec::{
+    decode_approval, decode_event, encode_approval, encode_event,
+};
 
 fn hash_message(bytes: &[u8; 32]) -> Vec<u8> {
     let mut m = vec![VERSION];
@@ -59,4 +62,15 @@ fn approval_tag_two_is_unknown() {
     assert_eq!(m[1], 1, "tag byte follows the version byte");
     m[1] = 2;
     assert_eq!(decode_approval(&m), Err(CodecError::UnknownTag));
+}
+
+#[test]
+fn readme_worked_event_bytes() {
+    // The two byte strings the README gives for an evidence event.
+    assert_eq!(encode_event(&EvidenceEvent::PutSucceeded), [0x01, 0x00]);
+    let two = TwoPeople::new(ActorId::new("a").unwrap(), ActorId::new("b").unwrap()).unwrap();
+    let e = EvidenceEvent::DecidedWithoutEvidence(two);
+    let bytes = [0x01, 0x03, 0x01, 0, 0, 0, 0x61, 0x01, 0, 0, 0, 0x62];
+    assert_eq!(encode_event(&e), bytes);
+    assert_eq!(decode_event(&bytes), Ok(e));
 }

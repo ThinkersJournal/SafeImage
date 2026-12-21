@@ -102,8 +102,7 @@ See it all together: `cargo run --example end_to_end`.
   (this repository's own fixture tests) and `wire` (below).
 - **`wire` feature (not API, not for hosts):** `features = ["wire"]` compiles the WebAssembly
   package's byte codecs into this crate as `safeimage::wire`, so a fuzzer or a test can call them.
-  Its contents may change in any release, and this README does not give the byte layout: it is
-  specified in [`docs/WASM-BOUNDARY.md`](docs/WASM-BOUNDARY.md) section 3. Hosts use the typed wrapper in
+  Its contents may change in any release. Hosts use the typed wrapper in
   [`wasm/npm/`](wasm/npm/) (in this repository; not yet released on npm, see below). Without the
   feature `safeimage::wire` does not exist and a use of it fails with `E0433` (cannot find `wire` in
   `safeimage`).
@@ -112,6 +111,17 @@ See it all together: `cargo run --example end_to_end`.
   module's interface version. Since 0.3.56 the codecs live in this crate instead of in `wasm/`; the
   exports and ABI 5 are the same as before, and only the module's byte layout (its size and the
   order of its contents) differs.
+
+  The byte layout, in short (the full rules are in
+  [`docs/WASM-BOUNDARY.md`](docs/WASM-BOUNDARY.md) section 3): a message starts with one version
+  byte, `1`. Integers are little-endian. A string is a `u32` byte length then UTF-8. An option is a
+  `0` or `1` byte then the value when it is `1`. An enum is a tag byte then its payload. A list is a
+  `u32` count then the items. A decoder refuses a wrong version, a short buffer, an unknown tag and
+  trailing bytes. For an evidence event, `safeimage::wire::evidence_codec::encode_event` and
+  `decode_event` use tag `0` put succeeded, `1` put failed, `2` object missing, and `3` decided
+  without evidence, which is followed by two different actor ids, each a string. So "put succeeded"
+  is the two bytes `01 00`, and "decided without evidence" by `a` and `b` is
+  `01 03 01 00 00 00 61 01 00 00 00 62`.
 
   ```toml
   safeimage = { version = "0.3", features = ["wire"] }
