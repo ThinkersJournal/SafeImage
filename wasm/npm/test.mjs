@@ -291,4 +291,27 @@ assert.deepEqual(decodeStates(encodeStates(["Pending", "Missing"])), ["Pending",
 assert.deepEqual(decodeStateFound(encodeStateFound([{ state: "Present", objectFound: true }])), [{ state: "Present", objectFound: true }]);
 assert.deepEqual(decodeClocks(encodeClocks([{ status: "Finished", sentAt: [1, 2n], finishedAt: 9 }])), [{ status: "Finished", sentAt: [1n, 2n], finishedAt: 9n }]);
 
+// Pins found by hand-mutating the JavaScript (docs/MUTATION.md, "JavaScript side"): each assertion below
+// kills a mutant the vector replay missed.
+{
+  const { instantiate, hashToHex, hashFromHex, toU32, toU64 } = await import("./index.js");
+  // A module whose si_abi_version returns 4 must be refused (the loader's version check).
+  const abi4 = Uint8Array.of(0, 0x61, 0x73, 0x6d, 1, 0, 0, 0, 1, 5, 1, 0x60, 0, 1, 0x7f, 3, 2, 1, 0, 7, 0x12, 1, 0x0e,
+    0x73, 0x69, 0x5f, 0x61, 0x62, 0x69, 0x5f, 0x76, 0x65, 0x72, 0x73, 0x69, 0x6f, 0x6e, 0, 0, 10, 6, 1, 4, 0, 0x41, 4, 0x0b);
+  await assert.rejects(() => instantiate(abi4), /ABI mismatch/);
+  // The hex text form: a small word keeps its leading zeros, and a hash survives the round trip.
+  const h = new Uint8Array(32);
+  h[0] = 1; // word 0 = 0x0001, printed last
+  assert.equal(hashToHex(h), "0".repeat(60) + "0001");
+  assert.deepEqual(hashFromHex(hashToHex(h)), h);
+  assert.throws(() => hashFromHex("0".repeat(63)), TypeError);
+  assert.throws(() => hashFromHex("0".repeat(65)), TypeError);
+  // The integer guards: u64 refuses negatives and unsafe numbers, u32 accepts its maximum and refuses one past it.
+  assert.throws(() => toU64(-1), RangeError);
+  assert.throws(() => toU64(2 ** 53), RangeError);
+  assert.equal(toU64(2 ** 53 - 1), 2n ** 53n - 1n);
+  assert.equal(toU32(4294967295), 4294967295);
+  assert.throws(() => toU32(4294967296), RangeError);
+}
+
 console.log(`wrapper ok: ${counts.l2} layer 2, ${counts.l4} layer 4 and ${counts.l3} layer 3 vectors replayed through the typed API`);

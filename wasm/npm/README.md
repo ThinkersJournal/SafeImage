@@ -18,7 +18,7 @@ import { readFile } from "node:fs/promises";
 const si = await SafeImage.create(await readFile(wasmUrl)); // or a compiled WebAssembly.Module
 
 // 1. Hash one frame. `rgb` is 3 bytes per pixel (R, G, B), row by row from the top, in a Uint8Array of
-//    exactly width * height * 3 bytes. Decode a JPEG or PNG to RGB first; the package does no decoding.
+//    exactly width * height * 3 bytes (black is 0 on all three channels, white 255). Decode a JPEG or PNG to RGB first; the package does no decoding.
 const width = 64;
 const height = 64;
 const rgb = new Uint8Array(width * height * 3).map((_, i) => (i * 7) % 256);
@@ -34,9 +34,9 @@ const verdict = si.strongest([
 console.log("verdict", verdict); // the strongest outcome: here { kind: "Unavailable", reason: "Timeout" }
 
 // 3. A report is a plain object you store and pass back in; the module keeps no state.
-const files = [{}]; // one file to report
+const fileCount = 1; // how many files the report will carry
 const now = Math.floor(Date.now() / 1000); // Unix seconds (a number or a bigint)
-const report = si.reportNew(files.length, true); // (number of files, credentials ready)
+const report = si.reportNew(fileCount, true); // (number of files, credentials ready)
 console.log("step", si.reportNextStep(report, now)); // { kind: "Submit" }
 
 // 4. A refusal is a thrown SafeImageError, and it always means "hold", never "clean".
@@ -54,7 +54,7 @@ What the calls take and return:
   `hashToHex(hash)` for the 64 hex digits, `hashFromHex(text)` for the way back) and `quality` is a
   number from 0 to 100. `si.pdqDihedral(rgb, width, height)` returns `{ hashes, quality }` with eight
   hashes: the image as given, then rotate 90, 180 and 270, flip X, flip Y and the two diagonal flips.
-- `si.strongest(outcomes)` takes an array of match outcomes: `{ kind: "Clean", listVersion, checkedAt }`,
+- `si.strongest(outcomes)` takes an array of match outcomes: `{ kind: "Clean", listVersion, checkedAt }` (each of those two is a string or number when you know it and `null` when you do not),
   `{ kind: "Unavailable", reason }` (`reason` is one of `NotConfigured`, `Disabled`, `Timeout`,
   `ServerError`, `Throttled`, `CredentialsRefused`, `MalformedResponse`, `TestValueInProduction`) or
   `{ kind: "Match", classification, matchType, details }`. It returns the strongest one: a `Match` outranks everything, an `Unavailable` outranks a `Clean`, and an empty list is `Unavailable` with reason `NotConfigured`.
