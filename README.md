@@ -128,8 +128,13 @@ See it all together: `cargo run --example end_to_end`.
   trailing bytes give `Err(CodecError::TrailingBytes)`, a short buffer `Err(CodecError::Truncated)`, and
   the pair is checked while it is read, before trailing bytes are looked for). The event type is
   `safeimage::evidence::EvidenceEvent` with variants `PutSucceeded`, `PutFailed`, `ObjectMissing`
-  and `DecidedWithoutEvidence(TwoPeople)`, where `TwoPeople::new(ActorId::new("a")?, ActorId::new("b")?)`
-  builds the pair (both in `safeimage::evidence`). Worked example, "decided without evidence" by `a` and `b`:
+  and `DecidedWithoutEvidence(TwoPeople)`. `ActorId::new(&str)` returns `Option<ActorId>` (`None` for a blank or
+  over-long id) and `TwoPeople::new(first, second)` returns `Result<TwoPeople, SamePerson>` (all in
+  `safeimage::evidence`), so the event is built as
+  `EvidenceEvent::DecidedWithoutEvidence(TwoPeople::new(a, b)?)` in a function that returns a `Result`.
+  Checks run in this order: the first byte (an empty buffer is `Truncated`, a version other than `1`
+  is `BadVersion`), then the tag (`UnknownTag`), then the payload as it is read, then trailing bytes,
+  so `01 01 00` is `TrailingBytes` and `01 03` followed by only one id is `Truncated`. Worked example, "decided without evidence" by `a` and `b`:
 
   ```text
   01              version
