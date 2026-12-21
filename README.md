@@ -117,11 +117,20 @@ See it all together: `cargo run --example end_to_end`.
   byte, `1`. Integers are little-endian. A string is a `u32` byte length then UTF-8. An option is a
   `0` or `1` byte then the value when it is `1`. An enum is a tag byte then its payload. A list is a
   `u32` count then the items. A decoder refuses a wrong version, a short buffer, an unknown tag and
-  trailing bytes. For an evidence event, `safeimage::wire::evidence_codec::encode_event` and
-  `decode_event` use tag `0` put succeeded, `1` put failed, `2` object missing, and `3` decided
-  without evidence, which is followed by two different actor ids, each a string. So "put succeeded"
-  is the two bytes `01 00`, and "decided without evidence" by `a` and `b` is
-  `01 03 01 00 00 00 61 01 00 00 00 62`.
+  trailing bytes, each with `Err(CodecError)` and never a panic. For an evidence event,
+  `safeimage::wire::evidence_codec::encode_event(&EvidenceEvent) -> Vec<u8>` and
+  `decode_event(&[u8]) -> Result<EvidenceEvent, CodecError>` use a tag byte after the version
+  byte: `0` put succeeded, `1` put failed and `2` object missing (these three have no payload, so
+  each is two bytes: `01 00`, `01 01`, `01 02`), and `3` decided without evidence, followed by two
+  different actor ids, each a string (`decode_event` returns `Err(CodecError::SamePerson)` if they
+  are equal). Worked example, "decided without evidence" by `a` and `b`:
+
+  ```text
+  01              version
+  03              tag: decided without evidence
+  01 00 00 00 61  first id: length 1 (u32), then "a" (0x61)
+  01 00 00 00 62  second id: length 1 (u32), then "b" (0x62)
+  ```
 
   ```toml
   safeimage = { version = "0.3", features = ["wire"] }
