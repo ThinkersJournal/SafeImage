@@ -123,7 +123,11 @@ See it all together: `cargo run --example end_to_end`.
     `BadVersion`), then the tag (`UnknownTag`), then the payload as it is read (`Truncated`, or
     `Malformed` for an id that is empty, all whitespace or over 128 bytes, or `SamePerson` when
     the two ids of a pair are equal), then trailing bytes (`TrailingBytes`). So `01 01 00` is
-    `TrailingBytes` and `01 03` followed by only one id is `Truncated`.
+    `TrailingBytes`, `01 03` followed by only one id is `Truncated`, and `01` alone is `Truncated`
+    (the tag byte is missing). Each id is checked as it is read, first then second, and only then
+    are the two compared. "Whitespace" is Rust's `char::is_whitespace`; the 128 is a count of UTF-8
+    bytes; an id whose bytes are not valid UTF-8 is `Malformed`; an id whose length runs past the
+    end of the buffer is `Truncated`, not `Malformed`.
   - For an evidence event, `safeimage::wire::evidence_codec::encode_event(&EvidenceEvent) -> Vec<u8>`
     and `decode_event(&[u8]) -> Result<EvidenceEvent, CodecError>` write and read a tag byte after
     the version byte: `0` put succeeded, `1` put failed and `2` object missing (no payload, so

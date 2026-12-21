@@ -111,3 +111,36 @@ fn readme_byte_table_is_what_the_encoder_writes() {
         Some(table)
     );
 }
+
+#[test]
+fn readme_decode_edge_cases() {
+    use safeimage::wire::codec::CodecError;
+    use safeimage::wire::evidence_codec::decode_event;
+    // tag byte missing
+    assert_eq!(decode_event(&[1]).unwrap_err(), CodecError::Truncated);
+    // first id is not UTF-8
+    assert_eq!(
+        decode_event(&[1, 3, 1, 0, 0, 0, 0xff, 1, 0, 0, 0, b'b']).unwrap_err(),
+        CodecError::Malformed
+    );
+    // first id is a lone space: whitespace is refused
+    assert_eq!(
+        decode_event(&[1, 3, 1, 0, 0, 0, b' ', 1, 0, 0, 0, b'b']).unwrap_err(),
+        CodecError::Malformed
+    );
+    // an id whose length runs past the buffer is Truncated, not Malformed
+    assert_eq!(
+        decode_event(&[1, 3, 200, 0, 0, 0, b'a']).unwrap_err(),
+        CodecError::Truncated
+    );
+    // an id of 129 bytes that is fully present is Malformed
+    let mut long = vec![1, 3, 129, 0, 0, 0];
+    long.extend(std::iter::repeat(b'a').take(129));
+    long.extend([1, 0, 0, 0, b'b']);
+    assert_eq!(decode_event(&long).unwrap_err(), CodecError::Malformed);
+    // the first id is checked before the second is read: a bad first id with no second id is Malformed
+    assert_eq!(
+        decode_event(&[1, 3, 1, 0, 0, 0, b' ']).unwrap_err(),
+        CodecError::Malformed
+    );
+}
