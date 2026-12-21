@@ -316,7 +316,7 @@ assert.deepEqual(decodeClocks(encodeClocks([{ status: "Finished", sentAt: [1, 2n
 
 // Pins for the survivors of the tool-made mutants (tests/reference/js_all.py): see docs/MUTATION.md.
 {
-  const { CODES, toU64, encodeState, decodeState, decodeApplied, encodeStep, decodeStep, encodeStates, decodeStates, encodeCase, decodeCase, encodeOutcome, decodeOutcome, encodeTwo } = await import("./index.js");
+  const { CODES, toU64, encodeOutcomes, encodeHashes, encodeEvidenceEvent, encodeState, decodeState, decodeApplied, encodeStep, decodeStep, encodeStates, decodeStates, encodeCase, decodeCase, encodeOutcome, decodeOutcome, encodeTwo } = await import("./index.js");
   const refusal = (fn, name) => assert.throws(fn, (e) => e instanceof SafeImageError && e.codeName === name, name);
   const firstDiff = (a, b) => a.findIndex((v, i) => v !== b[i]);
   const withByte = (bytes, i, v) => { const c = Uint8Array.from(bytes); c[i] = v; return c; };
@@ -395,6 +395,115 @@ assert.deepEqual(decodeClocks(encodeClocks([{ status: "Finished", sentAt: [1, 2n
     const rgb = new Uint8Array(64 * 64 * 3).map((_, i) => (i * 7) % 256);
     assert.equal(si.pdqDihedral(rgb, 64, 64).quality, si.pdq(rgb, 64, 64).quality);
     assert.equal(si.pdqDihedral(rgb, 64, 64).hashes.length, 8);
+  }
+
+  // Empty input is TRUNCATED (not BAD_VERSION), and a lone version byte is TRUNCATED too.
+  refusal(() => decodeState(new Uint8Array(0)), "TRUNCATED");
+  refusal(() => decodeState(Uint8Array.of(1)), "TRUNCATED");
+
+  // What the wrapper hands the module, seen from outside: a spy between the wrapper and the exports records
+  // every allocation, free and call. It pins the buffer sizes (a smaller one truncates output, a larger one
+  // wastes memory), that nothing is allocated for a call with no output, that every allocation is freed with its
+  // own size, that a failed second allocation frees only the first, and the arguments a flag hides.
+  {
+    const log = [];
+    let failAllocAt = -1;
+    const real = WebAssembly.instantiate;
+    WebAssembly.instantiate = async (...args) => {
+      const r = await real(...args);
+      let allocs = 0;
+      const proxy = new Proxy({ ...r.exports }, {
+        get(t, name) {
+          const v = t[name];
+          if (typeof v !== "function" || !String(name).startsWith("si_")) return v;
+          return (...a) => {
+            if (name === "si_alloc" && allocs++ === failAllocAt) throw new Error("injected alloc failure");
+            const out = v(...a);
+            log.push([name, ...a.map(Number)]);
+            if (name === "si_alloc") log[log.length - 1].push(out);
+            return out;
+          };
+        },
+      });
+      return { exports: proxy };
+    };
+    let spy;
+    try { spy = await SafeImage.create(readFileSync(wasmPath)); } finally { WebAssembly.instantiate = real; }
+    const calls = (name) => log.filter((e) => e[0] === name);
+    const run = (fn) => { log.length = 0; const r = fn(); return r; };
+    const sizes = () => calls("si_alloc").map((e) => e[1]);
+    const balanced = () => {
+      const a = calls("si_alloc").map((e) => `${e[2]}:${e[1]}`).sort();
+      const f = calls("si_free").map((e) => `${e[1]}:${e[2]}`).sort();
+      assert.deepEqual(f, a, "every allocation is freed with its own pointer and size");
+    };
+    const rgb = new Uint8Array(32 * 32 * 3).map((_, i) => (i * 5) % 256);
+    run(() => spy.pdq(rgb, 32, 32)); assert.deepEqual(sizes(), [3072, 33]); balanced();
+    run(() => spy.pdqDihedral(rgb, 32, 32)); assert.deepEqual(sizes(), [3072, 257]); balanced();
+    run(() => spy.crateVersion()); assert.deepEqual(sizes(), [32]); balanced();
+    assert.equal(calls("si_crate_version")[0][2], 32);
+    run(() => spy.retryDecide({ maxRetries: 3, delayMs: 10 }, 1, "Timeout", 0, 1000)); assert.deepEqual(sizes(), [9]); balanced();
+    const outs = [{ kind: "Clean", listVersion: null, checkedAt: null }];
+    const inLen = encodeOutcomes(outs).length;
+    run(() => spy.strongest(outs)); assert.deepEqual(sizes(), [inLen, inLen + 16]); balanced();
+    const st = si.reportNew(1, true);
+    const sLen = encodeState(st).length;
+    run(() => spy.reportNextStep(st, 5)); assert.deepEqual(sizes(), [sLen, 64]); balanced();
+    assert.equal(calls("si_report_next_step")[0][5], 64);
+    // no output buffer for the calls that return only a code
+    const h = [new Uint8Array(32)];
+    run(() => spy.validateMatchRequest(h)); assert.deepEqual(sizes(), [encodeHashes(h).length]); balanced();
+    run(() => spy.caseEvidence(["Present"])); assert.equal(sizes().length, 1); balanced();
+    run(() => spy.evidenceTransition("Pending", { kind: "PutSucceeded" })); assert.equal(sizes().length, 1); balanced();
+    run(() => spy.reportMaySubmit([{ state: "Present", objectFound: true }])); assert.equal(sizes().length, 1); balanced();
+    // case calls: input sizes, then their sum plus the 1024-byte headroom
+    const c0 = { kind: "KnownHash", createdAt: 1, review: null, files: [{ sha256Hex: "ab".repeat(32), state: "Present" }], evidenceHold: null, destruction: null };
+    const cLen = encodeCase(c0).length;
+    run(() => spy.caseConfirm(c0, 5)); assert.deepEqual(sizes(), [cLen, cLen + 1024]); balanced();
+    const two = encodeTwo(["a", "b"]);
+    const cl = run(() => spy.caseClear(c0, { kind: "Two", by: ["a", "b"] }, 10)); balanced();
+    assert.equal(sizes().length, 3);
+    assert.equal(sizes()[2], sizes()[0] + sizes()[1] + 1024);
+    const ev = encodeEvidenceEvent({ kind: "PutSucceeded" });
+    const cp = { ...c0, files: [{ sha256Hex: "ab".repeat(32), state: "Pending" }] };
+    const cpLen = encodeCase(cp).length;
+    run(() => spy.caseApplyFileEvent(cp, 0, { kind: "PutSucceeded" })); assert.deepEqual(sizes(), [cpLen, ev.length, cpLen + ev.length + 1024]); balanced();
+    // the value behind a flag is zero when the flag says "none", and the hold target tags are 0 and 1
+    run(() => spy.caseBeginDestructionExpired(cl, 50n, 100, false));
+    run(() => { try { spy.caseBeginDestructionExpired(cl, null, 100, false); } catch {} });
+    { const [, , , flag, value] = calls("si_case_begin_destruction_expired")[0]; assert.deepEqual([flag, value], [0, 0]); }
+    run(() => spy.caseReaperEligibility(cl, null, 100, false));
+    { const [, , , flag, value] = calls("si_case_reaper_eligibility")[0]; assert.deepEqual([flag, value], [0, 0]); }
+    run(() => spy.checkReleaseHold(cl, "EvidenceKey", null, 100, true, ["a", "b"]));
+    { const [, , , target, flag, value] = calls("si_check_release_hold")[0]; assert.deepEqual([target, flag, value], [1, 0, 0]); }
+    run(() => spy.checkReleaseHold(cl, "ServingKey", 7n, 100, true, ["a", "b"]));
+    { const [, , , target, flag, value] = calls("si_check_release_hold")[0]; assert.deepEqual([target, flag, value], [0, 1, 7]); }
+    // more case calls: the last buffer is the sum of the inputs plus the headroom
+    const headroom = () => { const z = sizes(); assert.equal(z[z.length - 1], z.slice(0, -1).reduce((n, v) => n + v, 0) + 1024); };
+    const held = run(() => spy.caseSetHold(cl, ["a", "b"], "court order", 5)); headroom(); balanced();
+    run(() => spy.caseLiftHold(held, ["a", "b"])); headroom(); balanced();
+    run(() => spy.caseBeginDestructionOnRequest(cl, "ref-1", ["a", "b"], 5)); headroom(); balanced();
+    run(() => spy.caseBeginDestructionExpired(cl, 50n, 100, false)); headroom(); balanced();
+    run(() => spy.preserveUntil(1, true, [])); assert.equal(sizes()[1], 9); balanced();
+    // a failed second allocation frees only the first (one test through #run, one through #code)
+    let n = 0, failAt = -1;
+    const real2 = WebAssembly.instantiate;
+    WebAssembly.instantiate = async (...args) => {
+      const r = await real2(...args);
+      const proxy = new Proxy({ ...r.exports }, { get(t, name) { const v = t[name]; if (typeof v !== "function" || !String(name).startsWith("si_")) return v; return (...a) => { if (name === "si_alloc" && n++ === failAt) throw new Error("injected alloc failure"); const o = v(...a); log.push([name, ...a.map(Number)]); return o; }; } });
+      return { exports: proxy };
+    };
+    let spy2;
+    try { spy2 = await SafeImage.create(readFileSync(wasmPath)); } finally { WebAssembly.instantiate = real2; }
+    const ev0 = encodeEvidenceEvent({ kind: "PutSucceeded" });
+    n = 0; failAt = 1; log.length = 0;
+    assert.throws(() => spy2.caseApplyFileEvent(cp, 0, { kind: "PutSucceeded" }), /injected/);
+    assert.deepEqual(calls("si_free").map((e) => e[2]), [cpLen], "#run frees only the first allocation");
+    void ev0;
+    n = 0; failAt = 1; log.length = 0;
+    assert.throws(() => spy2.checkReleaseHold(cl, "ServingKey", null, 100, true, ["a", "b"]), /injected/);
+    assert.equal(calls("si_free").length, 1, "#code frees only the first allocation");
+    failAt = -1;
   }
 
   // No leak: every call frees what it allocated, including the output buffer. The module's memory is

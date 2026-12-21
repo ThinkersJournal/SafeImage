@@ -56,21 +56,35 @@ copy passed first). The six survivors were the ABI check in the loader (`if (fal
 
 The script enumerates every site in `codec.js`, `loader.js` and `safeimage.js` where a comparison operator can be
 flipped, an integer literal moved by one, an `await ` dropped, or a `return <expr>;` emptied, and runs `test.mjs`
-on each in a throwaway copy (baseline first; a 60 s timeout counts as caught). Over all three files it makes 577
-mutants. First pass: 448 caught, 129 missed. The misses were the error-code table (no test compared it with the Rust
-constants), tag and flag bounds, the 128-byte actor id limit, the flag arguments of the case calls, the release
-target, and the top of the u64 range. Pins for those were added to `test.mjs`. Second pass: 530 caught, 47 missed,
-577 total, at the head that carries those pins.
+on each in a throwaway copy (baseline first; a 60 s timeout counts as caught). It makes 577 mutants. Five passes,
+each after pins were added for the previous pass's survivors:
 
-The 47 that remain, by reading the source (judged, not proven, equivalent):
+| pass | caught | missed |
+|---|---|---|
+| 1 | 448 | 129 |
+| 2 | 530 | 47 |
+| 3 | 559 | 18 |
+| 4 (final) | 566 | 11 |
 
-- **Buffer sizes that only add slack** (`safeimage.js` lines 36, 126, 137, 149, 161, 182, 214, 304 and 310): the
-  module writes the same bytes into a larger buffer; the smaller ones that would truncate are caught.
-- **Guards on a value that is already non-negative or never zero** (lines 105, 109, 113, 115, 404, and `<=` in the
-  free loops): the case they change (a zero-length input or output) allocates or frees nothing either way.
-- **A flag's value when the value after it is ignored** (lines 360, 371, 387: `toU64(until ?? 0)` when `until`
-  is null; lines 199, 269, 276, 290, 319 to 359: an output capacity of 0 for calls that return only a code).
-- **Loop bound of the hex digit loop** (line 68, `<` to `<=` and 16 to 17): the extra pass reads past the string and
-  writes beyond the 32-byte array, which a typed array drops silently.
-- **`codec.js` 154, 155, 202:** the reader's start offset on an empty buffer (empty is refused one line later), and
-  `Reader.raw`, which nothing calls.
+(A pass between 2 and 3 added the spy pins below; the table lists the passes whose survivor lists were triaged.)
+
+What the pins are: the error-code table against the Rust constants (both directions); tag and flag bounds; the
+128-byte actor id limit; the flag arguments and key choice of the case calls; the top of the u64 range; empty
+input is `TRUNCATED`; and a spy between the wrapper and the module's exports that pins every buffer size, that
+calls with no output allocate nothing, that every allocation is freed with its own pointer and size, that a failed
+second allocation frees only the first (through both `#run` and `#code`), and the arguments a flag hides.
+
+The 11 that remain were each attempted and judged equivalent by reading the source. None is a test gap we chose
+not to pin:
+
+- **Loop bound with no observable difference (2, `safeimage.js:68`):** `<=` or 17 makes one extra pass in
+  `hashFromHex` that writes past the end of a 32-byte typed array, which drops the write silently.
+- **Dead store (1, `codec.js:154`):** `this.at = 0` is overwritten with 1 three lines later, before any read.
+- **Dead code (1, `codec.js:202`):** `Reader.raw` is never called.
+- **Guard whose other side is unused (6):** `outCap > 0` as `> 1` (`safeimage.js:105`): no call has an output
+  capacity of exactly 1. Five variants at line 109 (`rc > 0` or `outCap > 0` as `>=` or against 1): both sides give an
+  empty array, so nothing differs.
+- **Unreachable value (1, `safeimage.js:384`):** the `-1` for an unknown hold target is replaced by `-2`; both are
+  below zero and throw `TypeError` on the next line.
+
+These are judgements from reading, not proofs. Equivalent mutants cannot be killed by any test.
