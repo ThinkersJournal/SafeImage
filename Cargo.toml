@@ -54,6 +54,10 @@ wire = []
 name = "wire"
 required-features = ["wire"]
 
+[[example]]
+name = "outcome"
+required-features = ["wire"]
+
 [[test]]
 name = "reference"
 required-features = ["reference-support"]

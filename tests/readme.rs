@@ -54,3 +54,27 @@ fn readme_report_example_is_the_example() {
     let example = include_str!("../examples/report_step.rs");
     assert_eq!(code_of(block), code_of(example));
 }
+
+#[cfg(feature = "wire")]
+#[test]
+fn readme_outcome_example_is_the_example() {
+    let readme = include_str!("../README.md");
+    let start = readme
+        .find("```rust\n  use safeimage::matcher::{CleanBasis")
+        .expect("README outcome block");
+    let body = &readme[start + "```rust\n".len()..];
+    let block = &body[..body.find("```").expect("closing fence")];
+    // The block is nested in a list item, so it is indented two spaces.
+    let block = block
+        .lines()
+        .map(|l| l.strip_prefix("  ").unwrap_or(l))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let example = include_str!("../examples/outcome.rs");
+    assert_eq!(code_of(&block), code_of(example));
+    // Known-bad control: a changed block no longer equals the example.
+    assert_ne!(
+        code_of(&block.replace("Some(5)", "Some(6)")),
+        code_of(example)
+    );
+}
