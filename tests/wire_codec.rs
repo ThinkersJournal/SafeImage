@@ -135,7 +135,7 @@ fn readme_decode_edge_cases() {
     );
     // an id of 129 bytes that is fully present is Malformed
     let mut long = vec![1, 3, 129, 0, 0, 0];
-    long.extend(std::iter::repeat(b'a').take(129));
+    long.extend(std::iter::repeat_n(b'a', 129));
     long.extend([1, 0, 0, 0, b'b']);
     assert_eq!(decode_event(&long).unwrap_err(), CodecError::Malformed);
     // tags 0 to 2 take no payload; tags above 3 are unknown; 128 bytes is accepted
@@ -149,7 +149,7 @@ fn readme_decode_edge_cases() {
     );
     assert_eq!(decode_event(&[1, 4]).unwrap_err(), CodecError::UnknownTag);
     let mut ok = vec![1, 3, 128, 0, 0, 0];
-    ok.extend(std::iter::repeat(b'a').take(128));
+    ok.extend(std::iter::repeat_n(b'a', 128));
     ok.extend([1, 0, 0, 0, b'b']);
     assert!(decode_event(&ok).is_ok());
     // UTF-8 is checked before the whitespace rule: 0xff is Malformed whichever way it would have been judged
