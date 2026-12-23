@@ -218,7 +218,7 @@ See it all together: `cargo run --example end_to_end`.
   with one digest `m` = `1` and no `listed_at`:
   `01 02 02 01 01 00 00 00 01 00 00 00 01 00 00 00 6d 01 00 00 00 31 00`.
 
-  Building an outcome in Rust and sending it through the codec (a runnable program, `cargo run --example outcome --features wire`): `MatchOutcome::Clean` holds a `CleanBasis` (in `safeimage::matcher`, with the fields `list_version: Option<String>` and `checked_at: Option<u64>`), and the other two variants are `Unavailable(Unavailable)` (for example `MatchOutcome::Unavailable(Unavailable::Timeout)`, with `use safeimage::matcher::Unavailable`) and `Match(KnownMatch)`.
+  Building an outcome in Rust and sending it through the codec (a runnable program, `cargo run --example outcome --features wire`): `MatchOutcome::Clean` holds a `CleanBasis` (in `safeimage::matcher`, with the fields `list_version: Option<String>` and `checked_at: Option<u64>`), and the other two variants are `Unavailable(Unavailable)` (for example `MatchOutcome::Unavailable(Unavailable::Timeout)`, with `use safeimage::matcher::Unavailable`) and `Match(KnownMatch)`. These types derive `Debug`, `Clone`, `PartialEq`, `Eq`, `PartialOrd`, `Ord` and `Hash`, so you can print, compare, sort and use them as map keys; `Unavailable` is also `Copy`, `CleanBasis` is also `Default`, and `CodecError` is `Debug`, `Clone`, `Copy`, `PartialEq` and `Eq`. `ReportState` is `Debug`, `Clone`, `PartialEq` and `Eq`; `Step` is those and `Copy`.
 
   ```rust
   use safeimage::matcher::{CleanBasis, MatchOutcome};

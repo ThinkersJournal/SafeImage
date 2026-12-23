@@ -145,3 +145,29 @@ fn readme_names_every_unavailable_variant_in_wire_order() {
     // Known-bad control: a swapped order is not in the README.
     assert!(!readme.contains("`Disabled`, `NotConfigured`"));
 }
+
+#[test]
+fn readme_derives_claim_holds() {
+    use safeimage::matcher::{CleanBasis, KnownMatch, MatchOutcome, Unavailable};
+    use safeimage::report::{ReportState, Step};
+    use safeimage::wire::codec::CodecError;
+    fn full<T: std::fmt::Debug + Clone + PartialEq + Eq + PartialOrd + Ord + std::hash::Hash>() {}
+    fn small<T: std::fmt::Debug + Clone + PartialEq + Eq>() {}
+    fn copy<T: Copy>() {}
+    fn default<T: Default>() {}
+    full::<MatchOutcome>();
+    full::<KnownMatch>();
+    full::<CleanBasis>();
+    full::<Unavailable>();
+    copy::<Unavailable>();
+    default::<CleanBasis>();
+    small::<CodecError>();
+    copy::<CodecError>();
+    small::<ReportState>();
+    small::<Step>();
+    copy::<Step>();
+    let readme = include_str!("../README.md");
+    assert!(readme.contains("`Unavailable` is also `Copy`, `CleanBasis` is also `Default`"));
+    // Known-bad control: a claim the types do not meet is absent.
+    assert!(!readme.contains("`CodecError` is `Default`"));
+}
