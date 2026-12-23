@@ -1,6 +1,6 @@
 [package]
 name = "safeimage-wasm"
-version = "0.3.55"
+version = "0.3.56"
 edition = "2024"
 rust-version = "1.91"
 description = "Raw WebAssembly exports for SafeImage layer 1 (PDQ): bytes in, bytes out, no imports."
@@ -12,7 +12,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-safeimage = { path = ".." }
+safeimage = { path = "..", features = ["wire"] }
 
 [lints.rust]
 # The exports below take raw pointers from the host; each unsafe block is justified in place.

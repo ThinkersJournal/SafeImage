@@ -14,11 +14,14 @@
 //! `Unavailable(MalformedResponse)`, never to `Clean`; an unknown classification or match type
 //! tag is [`CodecError::UnknownTag`], because the value cannot be preserved.
 
-use safeimage::hash::Hash256;
-use safeimage::matcher::{
+use crate::hash::Hash256;
+use crate::matcher::{
     Classification, CleanBasis, Digest, KnownMatch, MatchDetail, MatchOutcome, MatchType,
     Unavailable,
 };
+use alloc::string::String;
+use alloc::vec;
+use alloc::vec::Vec;
 
 /// Encoding version, the first byte of every message.
 pub const VERSION: u8 = 1;
@@ -311,7 +314,6 @@ pub fn encode_outcome(o: &MatchOutcome) -> Vec<u8> {
 }
 
 /// Decodes one outcome from a complete message.
-#[cfg(test)]
 pub fn decode_outcome(bytes: &[u8]) -> Result<MatchOutcome, CodecError> {
     let mut r = Reader::new(bytes)?;
     let o = get_outcome(&mut r)?;
@@ -320,7 +322,6 @@ pub fn decode_outcome(bytes: &[u8]) -> Result<MatchOutcome, CodecError> {
 }
 
 /// Encodes a list of outcomes (the input of `si_strongest`).
-#[cfg(test)]
 pub fn encode_outcomes(list: &[MatchOutcome]) -> Vec<u8> {
     let mut w = Writer::new();
     w.u32(list.len() as u32);

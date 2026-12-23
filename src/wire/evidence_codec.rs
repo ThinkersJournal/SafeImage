@@ -8,13 +8,14 @@
 //! [`CodecError::Malformed`], and two equal identities are [`CodecError::SamePerson`]: the
 //! two-person rule is checked by construction on decode, exactly as in the Rust API.
 
-use safeimage::evidence::{
+use crate::evidence::{
     ActorId, CaseKind, CaseRecord, ClearApproval, Destruction, DestructionBasis, EvidenceEvent,
     EvidenceState, FileRecord, LegalHold, ReportClock, ReviewOutcome, TwoPeople,
 };
+use alloc::vec::Vec;
 
-use crate::codec::{CodecError, Reader, Writer};
-use crate::report_codec::status_from_tag;
+use super::codec::{CodecError, Reader, Writer};
+use super::report_codec::status_from_tag;
 
 /// Wire tag of an [`EvidenceState`]. Part of the ABI.
 pub fn state_tag(s: EvidenceState) -> u8 {
@@ -67,7 +68,6 @@ pub fn decode_two(bytes: &[u8]) -> Result<TwoPeople, CodecError> {
 }
 
 /// Encodes a pair as a complete message.
-#[cfg(test)]
 pub fn encode_two(t: &TwoPeople) -> Vec<u8> {
     let mut w = Writer::new();
     put_two(&mut w, t);
@@ -89,7 +89,6 @@ pub fn decode_event(bytes: &[u8]) -> Result<EvidenceEvent, CodecError> {
 }
 
 /// Encodes an evidence event as a complete message.
-#[cfg(test)]
 pub fn encode_event(e: &EvidenceEvent) -> Vec<u8> {
     let mut w = Writer::new();
     match e {
@@ -117,7 +116,6 @@ pub fn decode_approval(bytes: &[u8]) -> Result<ClearApproval, CodecError> {
 }
 
 /// Encodes a clear approval.
-#[cfg(test)]
 pub fn encode_approval(a: &ClearApproval) -> Vec<u8> {
     let mut w = Writer::new();
     match a {
@@ -183,12 +181,11 @@ pub fn decode_clocks(bytes: &[u8]) -> Result<Vec<ReportClock>, CodecError> {
 }
 
 /// Encodes report clocks (the inverse of [`decode_clocks`]; used by the vector generator).
-#[cfg(test)]
 pub fn encode_clocks(list: &[ReportClock]) -> Vec<u8> {
     let mut w = Writer::new();
     w.u32(list.len() as u32);
     for c in list {
-        w.u8(crate::report_codec::status_tag(c.status));
+        w.u8(super::report_codec::status_tag(c.status));
         w.u32(c.sent_at.len() as u32);
         for t in &c.sent_at {
             w.u64(*t);
@@ -264,7 +261,11 @@ pub fn encode_case(c: &CaseRecord) -> Vec<u8> {
                 }
                 DestructionBasis::ClearedAndExpired => w.u8(1),
                 // A basis added by a newer core than this table: the host must alarm.
-                _ => w.u8(crate::report_codec::UNKNOWN_VARIANT),
+                // This enum is `#[non_exhaustive]` for other crates, so the arm was required when this code was a
+                // separate crate; here it is unreachable until a variant is added, and it stays as the fail-closed
+                // answer for one.
+                #[allow(unreachable_patterns)]
+                _ => w.u8(super::report_codec::UNKNOWN_VARIANT),
             }
             w.u64(d.at);
             match &d.by {

@@ -6,11 +6,13 @@
 //! host holds the report; nothing is sent), and an unknown **answer** tag decodes to
 //! `DestinationAnswer::Unknown`, which is handled as transient and never as success.
 
-use safeimage::report::{
+use crate::report::{
     DestinationAnswer, Event, FileProgress, FinishNote, HoldReason, ReportState, Status, Step,
 };
+use alloc::string::String;
+use alloc::vec::Vec;
 
-use crate::codec::{CodecError, Reader, Writer};
+use super::codec::{CodecError, Reader, Writer};
 
 /// Wire tag written for a variant of a `non_exhaustive` enum that this module does not know
 /// (only possible if the core crate is newer than this table). A host treats it as an alarm.
@@ -84,6 +86,10 @@ fn put_state_body(w: &mut Writer, s: &ReportState) {
         None => w.u8(0),
         Some(FinishNote::AlreadyFinished) => w.u8(1),
         Some(FinishNote::FinishedBeforeRetract) => w.u8(2),
+        // This enum is `#[non_exhaustive]` for other crates, so the arm was required when this code was a
+        // separate crate; here it is unreachable until a variant is added, and it stays as the fail-closed
+        // answer for one.
+        #[allow(unreachable_patterns)]
         Some(_) => w.u8(UNKNOWN_VARIANT),
     }
 }
@@ -155,6 +161,10 @@ fn put_event(w: &mut Writer, e: &Event) {
         Event::FinishedBeforeRetract => w.u8(4),
         Event::MissingReportId => w.u8(5),
         Event::StepNotValidHere => w.u8(6),
+        // This enum is `#[non_exhaustive]` for other crates, so the arm was required when this code was a
+        // separate crate; here it is unreachable until a variant is added, and it stays as the fail-closed
+        // answer for one.
+        #[allow(unreachable_patterns)]
         _ => w.u8(UNKNOWN_VARIANT),
     }
 }
@@ -232,7 +242,6 @@ pub fn decode_step(bytes: &[u8]) -> Result<Step, CodecError> {
 }
 
 /// Encodes an answer as a complete message.
-#[cfg(test)]
 pub fn encode_answer(a: &DestinationAnswer) -> Vec<u8> {
     let mut w = Writer::new();
     match a {

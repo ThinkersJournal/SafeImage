@@ -14,7 +14,7 @@ The boundary and the reasoning are in [`docs/DESIGN.md`](docs/DESIGN.md).
 safeimage = "0.3"
 ```
 
-Hash one decoded frame: packed RGB8 bytes (`R, G, B` per pixel, row by row, top to bottom) plus the width and height you decoded; the crate does no decoding, so to hash a JPEG or PNG first decode it to RGB8 with the image library of your choice and pass those bytes with its width and height to `Frame::new` (drop any alpha channel; the crate never reads EXIF, so apply a photo's rotation yourself if you want the upright image). `hashes[0]` is the image as given; the other seven are, in order, rotate 90, 180 and 270, flip X, flip Y, and the two diagonal flips. `quality` runs 0 to 100, higher is better, and a hash at or below the floor (`QUALITY_FLOOR_DEFAULT`, 49) is unreliable. The crate needs Rust 1.91 or newer. A hash is 256 bits (64 hex digits from `to_hex`):
+Hash one decoded frame: packed RGB8 bytes (`R, G, B` per pixel, row by row, top to bottom) plus the width and height you decoded; the crate does no decoding, so to hash a JPEG or PNG first decode it to RGB8 with the image library of your choice and pass those bytes with its width and height to `Frame::new` (drop any alpha channel; the crate never reads EXIF, so apply a photo's rotation yourself if you want the upright image). `hashes` is an array of eight `Hash256`; `hashes[0]` is the image as given, and the other seven are, in order, rotate 90, 180 and 270, flip X, flip Y, and the two diagonal flips. `quality` is a `u8` from 0 to 100, higher is better, and a hash at or below the floor (`QUALITY_FLOOR_DEFAULT`, 49) is unreliable. The crate needs Rust 1.91 or newer. A hash is 256 bits (64 hex digits from `to_hex`). To compare two hashes, call `Hash256::hamming_distance`, which returns the number of differing bits as a `u32`; `MATCH_DISTANCE_DEFAULT` (31) is Meta's recommended "similar" distance, and the crate itself never applies it, so matching against a list you hold is your own loop over that call. `FrameError` implements `Display`, so `{e}` works as well as `{e:?}`:
 
 ```rust
 use safeimage::hash::{Frame, QUALITY_FLOOR_DEFAULT, pdq_dihedral};
@@ -98,10 +98,81 @@ See it all together: `cargo run --example end_to_end`.
   arm, which should fail closed.
 - **MSRV** is the `rust-version` in `Cargo.toml` and is raised when a
   dependency needs it; that is noted in the changelog.
-- **Features:** none are needed. `reference-support` exists only for this
-  repository's own fixture tests and is not API.
+- **Features:** none are needed for normal use. The two that exist are not API: `reference-support`
+  (this repository's own fixture tests) and `wire` (below).
+- **`wire` feature (not API, not for hosts):** `features = ["wire"]` compiles the WebAssembly
+  package's byte codecs into this crate as `safeimage::wire`, so a fuzzer or a test can call them.
+  Its contents may change in any release. Hosts use the typed wrapper in
+  [`wasm/npm/`](wasm/npm/) (in this repository; not yet released on npm, see below). Without the
+  feature `safeimage::wire` does not exist and a use of it fails with `E0433` (cannot find `wire` in
+  `safeimage`).
+  The WebAssembly module built from `wasm/` exports 34 `si_*` functions plus its `memory` (35
+  exports) and imports nothing. "ABI 5" is the number its `si_abi_version()` export returns, the
+  module's interface version. Since 0.3.56 the codecs live in this crate instead of in `wasm/`; the
+  exports and ABI 5 are the same as before, and only the module's byte layout (its size and the
+  order of its contents) differs.
+
+  The byte layout, in short (the full rules are in
+  [`docs/WASM-BOUNDARY.md`](docs/WASM-BOUNDARY.md) section 3):
+
+  - A message starts with one version byte, `1`. Integers are little-endian. A string is a `u32`
+    byte length then UTF-8. An option is a `0` or `1` byte then the value when it is `1`. An enum
+    is a tag byte then its payload. A list is a `u32` count then the items.
+  - A decoder returns `Err(safeimage::wire::codec::CodecError)` and never panics. The checks run in
+    this order: the first byte (an empty buffer is `Truncated`, a version other than `1` is
+    `BadVersion`), then the tag (`UnknownTag`), then the payload as it is read (`Truncated`, or
+    `Malformed` for an id that is empty, all whitespace or over 128 bytes, or `SamePerson` when
+    the two ids of a pair are equal), then trailing bytes (`TrailingBytes`). So `01 01 00` is
+    `TrailingBytes`, `01 03` followed by only one id is `Truncated`, and `01` alone is `Truncated`
+    (the tag byte is missing). Each id is checked as it is read, first then second, and only then
+    are the two compared. "Whitespace" is Rust's `char::is_whitespace`; the 128 is a count of UTF-8
+    bytes; an id whose bytes are not valid UTF-8 is `Malformed`; an id whose length runs past the
+    end of the buffer is `Truncated`, not `Malformed`. Tags 0, 1 and 2 carry no payload (an extra
+    byte after them is `TrailingBytes`), any tag above 3 is `UnknownTag`, an id of exactly 128 bytes
+    is accepted, and each string is read in this order: its 4-byte length (fewer than 4 bytes left is
+    `Truncated`), then that many bytes (a length past the end is `Truncated`, even for an id that
+    would also be over 128), then UTF-8, then the empty, all-whitespace and over-128 checks.
+    "Whitespace" is the Unicode `White_Space` property. Trailing bytes are refused after tag 3 too,
+    and two ids are the same person only if they are the same string exactly (`a` and `A` differ).
+  - For an evidence event, `safeimage::wire::evidence_codec::encode_event(&EvidenceEvent) -> Vec<u8>`
+    and `decode_event(&[u8]) -> Result<EvidenceEvent, CodecError>` write and read a tag byte after
+    the version byte: `0` put succeeded, `1` put failed and `2` object missing (no payload, so
+    each is two bytes: `01 00`, `01 01`, `01 02`), and `3` decided without evidence, followed by
+    two different actor ids, each a string.
+  - The event type is `safeimage::evidence::EvidenceEvent` with variants `PutSucceeded`, `PutFailed`,
+    `ObjectMissing` and `DecidedWithoutEvidence(TwoPeople)`. `ActorId::new(&str)` returns
+    `Option<ActorId>` (`None` for a blank or over-long id) and `TwoPeople::new(first, second)` takes
+    two `ActorId` values and returns `Result<TwoPeople, SamePerson>` (all in `safeimage::evidence`),
+    so the event is built as `EvidenceEvent::DecidedWithoutEvidence(TwoPeople::new(a, b)?)` in a
+    function that returns a `Result`.
+
+  Worked example, "decided without evidence" by `a` and `b`:
+
+  ```text
+  01              version
+  03              tag: decided without evidence
+  01 00 00 00 61  first id: length 1 (u32), then "a" (0x61)
+  01 00 00 00 62  second id: length 1 (u32), then "b" (0x62)
+  ```
+
+  ```toml
+  safeimage = { version = "0.3", features = ["wire"] }
+  ```
+
+  ```rust
+  use safeimage::wire::codec::decode_hashes;
+
+  fn main() {
+      // An empty message is refused, never a panic.
+      assert!(decode_hashes(&[]).is_err());
+      println!("ok");
+  }
+  ```
+- **`no_std`:** the whole crate is `#![no_std]` and uses `alloc`; it needs no operating system.
 - **WebAssembly:** `wasm/` builds a raw module with no imports for hosts that
-  cannot run Rust. It is a CI artifact, not a published crate.
+  cannot run Rust. It is a CI artifact, not a published crate. The npm package
+  `@thinkersjournal/safeimage` is not yet a release: on 2026-12-20,
+  `npm view @thinkersjournal/safeimage version` printed `0.0.0` (last modified 2026-10-22).
 - **Read [Known limits](docs/DESIGN.md#11-known-limits-read-before-relying-on-this-crate)
   before relying on redaction or on the two-person checks.**
 

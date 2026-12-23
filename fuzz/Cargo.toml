@@ -1,6 +1,6 @@
 [package]
 name = "safeimage-fuzz"
-version = "0.3.55"
+version = "0.3.56"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 publish = false
@@ -11,7 +11,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4.13"
-safeimage = { path = ".." }
+safeimage = { path = "..", features = ["wire"] }
 
 # Its own workspace, so the main workspace, CI and the published crate never build it.
 [workspace]
@@ -26,6 +26,13 @@ bench = false
 [[bin]]
 name = "frame_hash"
 path = "fuzz_targets/frame_hash.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "wire_decode"
+path = "fuzz_targets/wire_decode.rs"
 test = false
 doc = false
 bench = false

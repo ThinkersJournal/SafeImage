@@ -22,3 +22,23 @@ fn readme_quickstart_is_the_example() {
     let example = include_str!("../examples/quickstart.rs");
     assert_eq!(code_of(block), code_of(example));
 }
+
+#[cfg(feature = "wire")]
+#[test]
+fn readme_wire_example_is_the_example() {
+    let readme = include_str!("../README.md");
+    let start = readme
+        .find("```rust\n  use safeimage::wire::")
+        .or_else(|| readme.find("```rust\nuse safeimage::wire::"))
+        .expect("README wire block");
+    let body = &readme[start + "```rust\n".len()..];
+    let block = &body[..body.find("```").expect("closing fence")];
+    // The block is nested in a list item, so it is indented two spaces.
+    let block = block
+        .lines()
+        .map(|l| l.strip_prefix("  ").unwrap_or(l))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let example = include_str!("../examples/wire.rs");
+    assert_eq!(code_of(&block), code_of(example));
+}
