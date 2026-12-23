@@ -188,3 +188,117 @@ fn readme_decode_edge_cases() {
         CodecError::Malformed
     );
 }
+
+/// The README's "Match outcomes (layer 2)" bytes: what it says is what the codec reads and writes.
+#[test]
+fn readme_outcome_layout() {
+    use safeimage::matcher::{
+        Classification, CleanBasis, Digest, KnownMatch, MatchDetail, MatchType,
+    };
+    use safeimage::wire::codec::{decode_outcome, encode_outcome};
+
+    let list: Vec<u8> = vec![
+        1, 2, 0, 0, 0, // version, two outcomes
+        0, 1, 2, 0, 0, 0, b'v', b'1', 1, 5, 0, 0, 0, 0, 0, 0, 0, // clean
+        1, 2, // unavailable, timeout
+    ];
+    let want = vec![
+        MatchOutcome::Clean(CleanBasis {
+            list_version: Some("v1".into()),
+            checked_at: Some(5),
+        }),
+        MatchOutcome::Unavailable(Unavailable::Timeout),
+    ];
+    assert_eq!(decode_outcomes(&list), Ok(want.clone()));
+    assert_eq!(encode_outcomes(&want), list);
+
+    let one: Vec<u8> = vec![
+        1, 2, 2, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, b'm', 1, 0, 0, 0, b'1', 0,
+    ];
+    let m = MatchOutcome::Match(KnownMatch {
+        classification: Classification::Csam,
+        match_type: MatchType::Exact,
+        details: vec![MatchDetail {
+            digests: vec![Digest {
+                algorithm: "m".into(),
+                value: "1".into(),
+            }],
+            listed_at: None,
+        }],
+    });
+    assert_eq!(decode_outcome(&one), Ok(m.clone()));
+    assert_eq!(encode_outcome(&m), one);
+
+    // Stated rules: reason above 7 reads as 6; unknown outcome tag is unavailable, never clean;
+    // unknown classification or match type is UnknownTag; trailing bytes are refused.
+    assert_eq!(
+        decode_outcome(&[1, 1, 200]),
+        Ok(MatchOutcome::Unavailable(Unavailable::MalformedResponse))
+    );
+    assert_eq!(
+        decode_outcome(&[1, 9]),
+        Ok(MatchOutcome::Unavailable(Unavailable::MalformedResponse))
+    );
+    assert_eq!(
+        decode_outcome(&[1, 2, 3, 0, 0, 0, 0, 0]),
+        Err(CodecError::UnknownTag)
+    );
+    assert_eq!(
+        decode_outcome(&[1, 2, 1, 2, 0, 0, 0, 0]),
+        Err(CodecError::UnknownTag)
+    );
+    assert_eq!(
+        decode_outcome(&[1, 1, 2, 0]),
+        Err(CodecError::TrailingBytes)
+    );
+    // The rules the README states for fields: unknown tag has no payload, flags 0 or 1, UTF-8 only
+    // (no id rules), first fault wins, counts past the end are Truncated, bad version first.
+    assert_eq!(decode_outcome(&[1, 9, 0]), Err(CodecError::TrailingBytes));
+    assert_eq!(decode_outcome(&[1, 0, 2]), Err(CodecError::Malformed));
+    assert_eq!(
+        decode_outcome(&[1, 0, 1, 2, 0, 0, 0, 0xff, 0xff, 0]),
+        Err(CodecError::Malformed)
+    );
+    assert_eq!(
+        decode_outcome(&[1, 0, 1, 1, 0, 0, 0, b' ', 0]),
+        Ok(MatchOutcome::Clean(CleanBasis {
+            list_version: Some(" ".into()),
+            checked_at: None
+        }))
+    );
+    assert_eq!(decode_outcome(&[1, 2, 3, 9]), Err(CodecError::UnknownTag));
+    assert_eq!(decode_outcome(&[1, 2, 2, 5]), Err(CodecError::UnknownTag));
+    assert_eq!(
+        decode_outcomes(&[1, 255, 255, 255, 255, 1, 2]),
+        Err(CodecError::Truncated)
+    );
+    assert_eq!(
+        decode_outcome(&[1, 2, 1, 1, 255, 255, 255, 255]),
+        Err(CodecError::Truncated)
+    );
+    assert_eq!(decode_outcome(&[2, 1, 2]), Err(CodecError::BadVersion));
+}
+
+/// README claims about evidence events that no other test pinned: the version check, the empty
+/// buffer, a pair with one id, tag 1 without a payload, and the two-byte encodings of tags 1 and 2.
+#[test]
+fn readme_event_claims_without_other_tests() {
+    assert_eq!(decode_event(&[]).unwrap_err(), CodecError::Truncated);
+    assert_eq!(decode_event(&[2, 0]).unwrap_err(), CodecError::BadVersion);
+    assert_eq!(decode_event(&[0, 0]).unwrap_err(), CodecError::BadVersion);
+    // The version is checked before the tag: version 2 with an unknown tag is BadVersion.
+    assert_eq!(decode_event(&[2, 9]).unwrap_err(), CodecError::BadVersion);
+    // Tag 3 followed by only one id is Truncated.
+    assert_eq!(
+        decode_event(&[1, 3, 1, 0, 0, 0, b'a']).unwrap_err(),
+        CodecError::Truncated
+    );
+    assert_eq!(
+        decode_event(&[1, 1, 0]).unwrap_err(),
+        CodecError::TrailingBytes
+    );
+    assert_eq!(encode_event(&EvidenceEvent::PutFailed), [0x01, 0x01]);
+    assert_eq!(encode_event(&EvidenceEvent::ObjectMissing), [0x01, 0x02]);
+    assert_eq!(decode_event(&[1, 1]), Ok(EvidenceEvent::PutFailed));
+    assert_eq!(decode_event(&[1, 2]), Ok(EvidenceEvent::ObjectMissing));
+}

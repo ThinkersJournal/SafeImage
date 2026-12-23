@@ -183,6 +183,41 @@ See it all together: `cargo run --example end_to_end`.
   01 00 00 00 62  second id: length 1 (u32), then "b" (0x62)
   ```
 
+  **Match outcomes (layer 2).** `safeimage::wire::codec::encode_outcome(&MatchOutcome) -> Vec<u8>`
+  and `decode_outcome(&[u8]) -> Result<MatchOutcome, CodecError>` write and read one outcome after
+  the version byte; `encode_outcomes` and `decode_outcomes` do the same for a list (the version
+  byte, a `u32` count, then that many outcomes with no version byte between them). An outcome is a
+  tag byte then its payload, using the same string, option and list rules as above:
+
+  - Tag `0`, clean: an option string (the list version) then an option `u64` (`checked_at`, seconds
+    since the Unix epoch).
+  - Tag `1`, unavailable: one reason byte: `0` not configured, `1` disabled, `2` timeout,
+    `3` server error, `4` throttled, `5` credentials refused, `6` malformed response,
+    `7` test value in production. A reason byte above `7` reads as `6`; it is not an error.
+  - Tag `2`, match: a classification (`0` other, then a string; `1` harmful or abusive; `2` CSAM),
+    a match type byte (`0` near, `1` exact), then a list of details. A detail is a list of digests
+    (each digest is two strings, algorithm then value) then an option string (`listed_at`). A
+    classification or match type byte not listed here is `UnknownTag`.
+  - Any other outcome tag reads as unavailable, malformed response, never as clean (a decoder
+    returns that outcome, not an error), and it has no payload: bytes after it are `TrailingBytes`. Trailing bytes after the last outcome are `TrailingBytes`.
+  - Every message the encoders write starts with the version byte `01`, and the decoders check it first. Fields are read in order, and the first fault ends the read: an unknown classification or match type byte is `UnknownTag` even if the message is also cut short later. An option flag other than `0` or `1` is `Malformed`. A string in an outcome (the list version, an `Other` classification, a digest algorithm or value, `listed_at`) must be valid UTF-8 (otherwise `Malformed`); the empty, whitespace and 128-byte id rules do not apply to them, and a string of any length that fits in the buffer is accepted. A list or detail count larger than the bytes left is `Truncated` once the items run out.
+
+  Worked example, a list of two outcomes, clean (list version `v1`, checked at `5`) then
+  unavailable (timeout):
+
+  ```text
+  01                       version
+  02 00 00 00              two outcomes
+  00                       outcome 1: clean
+  01 02 00 00 00 76 31     list version present: length 2, "v1"
+  01 05 00 00 00 00 00 00 00   checked_at present: u64 5
+  01 02                    outcome 2: unavailable, reason 2 (timeout)
+  ```
+
+  And one match, as a single message (`encode_outcome`): a CSAM classification, exact, one detail
+  with one digest `m` = `1` and no `listed_at`:
+  `01 02 02 01 01 00 00 00 01 00 00 00 01 00 00 00 6d 01 00 00 00 31 00`.
+
   ```toml
   safeimage = { version = "0.3", features = ["wire"] }
   ```
