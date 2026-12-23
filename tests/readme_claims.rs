@@ -105,3 +105,43 @@ fn hash_calls_have_the_types_the_readme_gives() {
     // Known-bad control: a rotated image differs from the original by some bits.
     assert!(eight.hashes[0].hamming_distance(&eight.hashes[1]) > 0);
 }
+
+#[test]
+fn readme_names_every_unavailable_variant_in_wire_order() {
+    use safeimage::matcher::Unavailable;
+    // No wildcard: a new variant stops this compiling until the README is updated.
+    fn name(u: Unavailable) -> &'static str {
+        match u {
+            Unavailable::NotConfigured => "NotConfigured",
+            Unavailable::Disabled => "Disabled",
+            Unavailable::Timeout => "Timeout",
+            Unavailable::ServerError => "ServerError",
+            Unavailable::Throttled => "Throttled",
+            Unavailable::CredentialsRefused => "CredentialsRefused",
+            Unavailable::MalformedResponse => "MalformedResponse",
+            Unavailable::TestValueInProduction => "TestValueInProduction",
+        }
+    }
+    let order = [
+        Unavailable::NotConfigured,
+        Unavailable::Disabled,
+        Unavailable::Timeout,
+        Unavailable::ServerError,
+        Unavailable::Throttled,
+        Unavailable::CredentialsRefused,
+        Unavailable::MalformedResponse,
+        Unavailable::TestValueInProduction,
+    ];
+    let listed = order
+        .iter()
+        .map(|u| format!("`{}`", name(*u)))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let readme = include_str!("../README.md");
+    assert!(
+        readme.contains(&listed),
+        "README does not list {listed} in order"
+    );
+    // Known-bad control: a swapped order is not in the README.
+    assert!(!readme.contains("`Disabled`, `NotConfigured`"));
+}

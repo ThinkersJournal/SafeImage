@@ -193,7 +193,7 @@ See it all together: `cargo run --example end_to_end`.
     since the Unix epoch).
   - Tag `1`, unavailable: one reason byte: `0` not configured, `1` disabled, `2` timeout,
     `3` server error, `4` throttled, `5` credentials refused, `6` malformed response,
-    `7` test value in production. A reason byte above `7` reads as `6`; it is not an error.
+    `7` test value in production. In Rust these are the unit variants of `safeimage::matcher::Unavailable`, in that order: `NotConfigured`, `Disabled`, `Timeout`, `ServerError`, `Throttled`, `CredentialsRefused`, `MalformedResponse`, `TestValueInProduction`. A reason byte above `7` reads as `6`; it is not an error.
   - Tag `2`, match: a classification (`0` other, then a string; `1` harmful or abusive; `2` CSAM),
     a match type byte (`0` near, `1` exact), then a list of details. A detail is a list of digests
     (each digest is two strings, algorithm then value) then an option string (`listed_at`). A
@@ -218,7 +218,7 @@ See it all together: `cargo run --example end_to_end`.
   with one digest `m` = `1` and no `listed_at`:
   `01 02 02 01 01 00 00 00 01 00 00 00 01 00 00 00 6d 01 00 00 00 31 00`.
 
-  Building an outcome in Rust and sending it through the codec (a runnable program, `cargo run --example outcome --features wire`): `MatchOutcome::Clean` holds a `CleanBasis` (in `safeimage::matcher`, with the fields `list_version: Option<String>` and `checked_at: Option<u64>`), and the other two variants are `Unavailable(Unavailable)` and `Match(KnownMatch)`.
+  Building an outcome in Rust and sending it through the codec (a runnable program, `cargo run --example outcome --features wire`): `MatchOutcome::Clean` holds a `CleanBasis` (in `safeimage::matcher`, with the fields `list_version: Option<String>` and `checked_at: Option<u64>`), and the other two variants are `Unavailable(Unavailable)` (for example `MatchOutcome::Unavailable(Unavailable::Timeout)`, with `use safeimage::matcher::Unavailable`) and `Match(KnownMatch)`.
 
   ```rust
   use safeimage::matcher::{CleanBasis, MatchOutcome};
