@@ -152,3 +152,63 @@ mod wire_tags {
         assert!(decode_hashes(&[]).is_err());
     }
 }
+
+/// README: what each of the eight orientation hashes is, in image terms (x right, y down). Each
+/// `hashes[i]` equals `hashes[0]` of the transformed image, exactly (distance 0).
+#[test]
+fn hash_orientation_indices_match_the_readme() {
+    use safeimage::hash::pdq_dihedral;
+
+    const N: usize = 64;
+    // An asymmetric smooth image: three blobs and a ramp, so no transform maps it to itself.
+    fn pixel(x: usize, y: usize) -> [u8; 3] {
+        let (fx, fy) = (x as f32, y as f32);
+        let blob = |cx: f32, cy: f32, s: f32| (-((fx - cx).powi(2) + (fy - cy).powi(2)) / s).exp();
+        let l = (30.0
+            + 120.0 * blob(14.0, 12.0, 90.0)
+            + 60.0 * blob(44.0, 50.0, 40.0)
+            + 200.0 * blob(52.0, 10.0, 20.0)
+            + fx * 0.8)
+            .min(255.0) as u8;
+        [l, (l as u16 * 3 / 4) as u8, 255 - l]
+    }
+    // The image moved so that its pixel (x, y) lands at `to(x, y)`.
+    fn moved(to: impl Fn(usize, usize) -> (usize, usize)) -> Vec<u8> {
+        let mut out = vec![0u8; N * N * 3];
+        for y in 0..N {
+            for x in 0..N {
+                let (nx, ny) = to(x, y);
+                out[(ny * N + nx) * 3..][..3].copy_from_slice(&pixel(x, y));
+            }
+        }
+        out
+    }
+    fn hash0(rgb: &[u8]) -> safeimage::hash::Hash256 {
+        pdq_dihedral(&Frame::new(rgb, N as u32, N as u32).unwrap()).hashes[0]
+    }
+
+    let original = moved(|x, y| (x, y));
+    let eight = pdq_dihedral(&Frame::new(&original, N as u32, N as u32).unwrap());
+    assert!(
+        eight.quality > 49,
+        "the test image must be hashable, quality {}",
+        eight.quality
+    );
+    let expected = [
+        original.clone(),
+        moved(|x, y| (y, N - 1 - x)), // 1: turned 90 degrees counterclockwise
+        moved(|x, y| (N - 1 - x, N - 1 - y)), // 2: turned 180 degrees
+        moved(|x, y| (N - 1 - y, x)), // 3: turned 90 degrees clockwise
+        moved(|x, y| (x, N - 1 - y)), // 4: mirrored top to bottom
+        moved(|x, y| (N - 1 - x, y)), // 5: mirrored left to right
+        moved(|x, y| (y, x)),         // 6: transposed
+        moved(|x, y| (N - 1 - y, N - 1 - x)), // 7: anti-transposed
+    ];
+    for (i, image) in expected.iter().enumerate() {
+        assert_eq!(
+            hash0(image).hamming_distance(&eight.hashes[i]),
+            0,
+            "orientation index {i}"
+        );
+    }
+}

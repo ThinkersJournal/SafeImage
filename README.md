@@ -14,7 +14,22 @@ The boundary and the reasoning are in [`docs/DESIGN.md`](docs/DESIGN.md).
 safeimage = "0.3"
 ```
 
-Hash one decoded frame: packed RGB8 bytes (`R, G, B` per pixel, row by row, top to bottom) plus the width and height you decoded; the crate does no decoding, so to hash a JPEG or PNG first decode it to RGB8 with the image library of your choice and pass those bytes with its width and height to `Frame::new` (drop any alpha channel; the crate never reads EXIF, so apply a photo's rotation yourself if you want the upright image). `hashes` is an array of eight `Hash256`; `hashes[0]` is the image as given, and the other seven are, in order, rotate 90, 180 and 270, flip X, flip Y, and the two diagonal flips. `quality` is a `u8` from 0 to 100, higher is better, and a hash at or below the floor (`QUALITY_FLOOR_DEFAULT`, 49) is unreliable. The crate needs Rust 1.91 or newer. A hash is 256 bits (64 hex digits from `to_hex`). To compare two hashes, call `Hash256::hamming_distance`, which returns the number of differing bits as a `u32`; `MATCH_DISTANCE_DEFAULT` (31) is Meta's recommended "similar" distance, and the crate itself never applies it, so matching against a list you hold is your own loop over that call. `FrameError` implements `Display`, so `{e}` works as well as `{e:?}`:
+Hash one decoded frame: packed RGB8 bytes (`R, G, B` per pixel, row by row, top to bottom) plus the width and height you decoded; the crate does no decoding, so to hash a JPEG or PNG first decode it to RGB8 with the image library of your choice and pass those bytes with its width and height to `Frame::new` (drop any alpha channel; the crate never reads EXIF, so apply a photo's rotation yourself if you want the upright image). `hashes` is an array of eight `Hash256`; `hashes[0]` is the image as given, and the other seven are, in order, rotate 90, 180 and 270, flip X, flip Y, transpose and anti-transpose (the table below gives each index as an image transform). `quality` is a `u8` from 0 to 100, higher is better, and a hash at or below the floor (`QUALITY_FLOOR_DEFAULT`, 49) is unreliable. The crate needs Rust 1.91 or newer. A hash is 256 bits (64 hex digits from `to_hex`). To compare two hashes, call `Hash256::hamming_distance`, which returns the number of differing bits as a `u32`; `MATCH_DISTANCE_DEFAULT` (31) is Meta's recommended "similar" distance, and the crate itself never applies it, so matching against a list you hold is your own loop over that call. `FrameError` implements `Display`, so `{e}` works as well as `{e:?}`. Each index is the hash of the image after one transform:
+
+| Index | Name | `hashes[i]` is the hash of the image after this transform |
+|---|---|---|
+| 0 | as given | no transform |
+| 1 | rotate 90 | turned 90 degrees counterclockwise |
+| 2 | rotate 180 | turned 180 degrees |
+| 3 | rotate 270 | turned 90 degrees clockwise (270 counterclockwise) |
+| 4 | flip X | mirrored top to bottom |
+| 5 | flip Y | mirrored left to right |
+| 6 | transpose | pixel (x, y) moves to (y, x) |
+| 7 | anti-transpose | pixel (x, y) of an N by N image moves to (N-1-y, N-1-x) |
+
+Axes: x runs to the right and y runs down, so (0, 0) is the top-left pixel. "Is the hash of" is exact: `hashes[i]` equals `hashes[0]` of the transformed image (Hamming distance 0). The test `hash_orientation_indices_match_the_readme` checks this on a fixed image it builds with a closed-form formula (three Gaussian blobs and a ramp, no random numbers, so every run sees the same bytes).
+
+The whole path for one frame:
 
 ```rust
 use safeimage::hash::{Frame, QUALITY_FLOOR_DEFAULT, pdq_dihedral};
