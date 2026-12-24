@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Pre-1.0, a breaking
 change raises the second number (0.1.x to 0.2.0).
 
+## [0.3.57] - 2026-12-24 (allocated by pm-assist; docs, examples and tests, not breaking)
+
+- READMEs: the layer-2 outcome layout, runnable examples and the npm quick start; tests pin each claim.
+
 ## [0.3.56] - 2026-12-20
 
 - Additive: a `wire` feature (off by default, `#[doc(hidden)]`, not API) puts the WebAssembly package's three byte-codec files in the main crate as `safeimage::wire`, so a fuzzer can reach them; `fuzz/fuzz_targets/wire_decode.rs` is the new target. Same exports and ABI 5; the built WebAssembly module differs in layout. The export list (34 `si_*` functions plus `memory`, 35 exports in all, 0 imports) was compared before and after; the module is 65,012 bytes (64,885 before the move), and every conformance vector gives the same output from both builds. The default build of the library adds no code. Not breaking. Five mutants for the wire codecs, all killed; four needed `tests/wire_codec.rs`. The README documents the feature, and the README text was read cold twice. Version proposed, PM allocates.
