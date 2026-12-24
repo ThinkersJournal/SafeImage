@@ -46,6 +46,34 @@ The full path (provider, evidence case, report) is `cargo run --example end_to_e
 the wiring guide for a host is [`docs/INTEGRATION.md`](docs/INTEGRATION.md).
 API docs: <https://docs.rs/safeimage>.
 
+## Reports (layer 4)
+
+A report is a plain value, `safeimage::report::ReportState`, that you store between calls. `ReportState::new(file_count,
+credentials_ready)` makes one, and `next_step(&state, now)` says what to do next as a `Step`: `Submit`, `Upload` or
+`Describe` (with a file number), `Finish`, `Retract`, `Wait` (with a time), `Hold` (with a reason) or `Done`. After
+you carry a step out, `apply(...)` takes the destination's answer and returns the new state. The crate sends nothing and
+reads no clock: you pass `now` in Unix seconds. A `Hold` means stop and ask a person, never "done". The whole
+path with a provider and an evidence case is `cargo run --example end_to_end`.
+
+```rust
+use safeimage::report::{ReportState, Step, next_step};
+
+fn main() {
+    // A report for one file, with the destination's credentials in place. `ReportState` is a plain
+    // value you store between calls; the crate keeps no state.
+    let state = ReportState::new(1, true);
+    let now = 1_700_000_000; // Unix seconds, supplied by you; the crate never reads a clock
+    let step = next_step(&state, now);
+    println!("{step:?}"); // Submit
+    assert!(matches!(step, Step::Submit));
+
+    // With no credentials the report holds, and holding is never the same as done.
+    let held = next_step(&ReportState::new(1, false), now);
+    println!("{held:?}"); // Hold(AwaitingCredentials)
+    assert!(matches!(held, Step::Hold { .. }));
+}
+```
+
 ## What it is for
 
 A platform that stores user images owes its users, and the law, a way to keep
@@ -153,6 +181,62 @@ See it all together: `cargo run --example end_to_end`.
   03              tag: decided without evidence
   01 00 00 00 61  first id: length 1 (u32), then "a" (0x61)
   01 00 00 00 62  second id: length 1 (u32), then "b" (0x62)
+  ```
+
+  **Match outcomes (layer 2).** `safeimage::wire::codec::encode_outcome(&MatchOutcome) -> Vec<u8>`
+  and `decode_outcome(&[u8]) -> Result<MatchOutcome, CodecError>` write and read one outcome after
+  the version byte; `encode_outcomes` and `decode_outcomes` do the same for a list (the version
+  byte, a `u32` count, then that many outcomes with no version byte between them). An outcome is a
+  tag byte then its payload, using the same string, option and list rules as above:
+
+  - Tag `0`, clean: an option string (the list version) then an option `u64` (`checked_at`, seconds
+    since the Unix epoch).
+  - Tag `1`, unavailable: one reason byte: `0` not configured, `1` disabled, `2` timeout,
+    `3` server error, `4` throttled, `5` credentials refused, `6` malformed response,
+    `7` test value in production. In Rust these are the unit variants of `safeimage::matcher::Unavailable`, in that order: `NotConfigured`, `Disabled`, `Timeout`, `ServerError`, `Throttled`, `CredentialsRefused`, `MalformedResponse`, `TestValueInProduction`. A reason byte above `7` reads as `6`; it is not an error.
+  - Tag `2`, match: a classification (`0` other, then a string; `1` harmful or abusive; `2` CSAM),
+    a match type byte (`0` near, `1` exact), then a list of details. A detail is a list of digests
+    (each digest is two strings, algorithm then value) then an option string (`listed_at`). A
+    classification or match type byte not listed here is `UnknownTag`.
+  - Any other outcome tag reads as unavailable, malformed response, never as clean (a decoder
+    returns that outcome, not an error), and it has no payload: bytes after it are `TrailingBytes`. Trailing bytes after the last outcome are `TrailingBytes`.
+  - Every message the encoders write starts with the version byte `01`, and the decoders check it first. Fields are read in order, and the first fault ends the read: an unknown classification or match type byte is `UnknownTag` even if the message is also cut short later. An option flag other than `0` or `1` is `Malformed`. A string in an outcome (the list version, an `Other` classification, a digest algorithm or value, `listed_at`) must be valid UTF-8 (otherwise `Malformed`); the empty, whitespace and 128-byte id rules do not apply to them, and a string of any length that fits in the buffer is accepted. A list or detail count larger than the bytes left is `Truncated` once the items run out.
+
+  Worked example, a list of two outcomes, clean (list version `v1`, checked at `5`) then
+  unavailable (timeout):
+
+  ```text
+  01                       version
+  02 00 00 00              two outcomes
+  00                       outcome 1: clean
+  01 02 00 00 00 76 31     list version present: length 2, "v1"
+  01 05 00 00 00 00 00 00 00   checked_at present: u64 5
+  01 02                    outcome 2: unavailable, reason 2 (timeout)
+  ```
+
+  And one match, as a single message (`encode_outcome`): a CSAM classification, exact, one detail
+  with one digest `m` = `1` and no `listed_at`:
+  `01 02 02 01 01 00 00 00 01 00 00 00 01 00 00 00 6d 01 00 00 00 31 00`.
+
+  Building an outcome in Rust and sending it through the codec (a runnable program, `cargo run --example outcome --features wire`): `MatchOutcome::Clean` holds a `CleanBasis` (in `safeimage::matcher`, with the fields `list_version: Option<String>` and `checked_at: Option<u64>`), and the other two variants are `Unavailable(Unavailable)` (for example `MatchOutcome::Unavailable(Unavailable::Timeout)`, with `use safeimage::matcher::Unavailable`) and `Match(KnownMatch)`. These types derive `Debug`, `Clone`, `PartialEq`, `Eq`, `PartialOrd`, `Ord` and `Hash`, so you can print, compare, sort and use them as map keys; `Unavailable` is also `Copy`, `CleanBasis` is also `Default`, and `CodecError` is `Debug`, `Clone`, `Copy`, `PartialEq` and `Eq`. `ReportState` is `Debug`, `Clone`, `PartialEq` and `Eq`; `Step` is those and `Copy`.
+
+  ```rust
+  use safeimage::matcher::{CleanBasis, MatchOutcome};
+  use safeimage::wire::codec::{decode_outcome, encode_outcome};
+
+  fn main() {
+      // "No known match" from list version v1, checked at Unix second 5.
+      let outcome = MatchOutcome::Clean(CleanBasis {
+          list_version: Some("v1".to_string()),
+          checked_at: Some(5),
+      });
+      let bytes = encode_outcome(&outcome);
+      let hex: Vec<String> = bytes.iter().map(|b| format!("{b:02x}")).collect();
+      println!("{}", hex.join(" ")); // 01 00 01 02 00 00 00 76 31 01 05 00 00 00 00 00 00 00
+      let back = decode_outcome(&bytes).expect("a message the encoder wrote decodes");
+      assert_eq!(back, outcome);
+      println!("{back:?}");
+  }
   ```
 
   ```toml

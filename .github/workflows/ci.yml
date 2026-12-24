@@ -48,6 +48,15 @@ jobs:
       - name: quickstart example runs
         run: cargo run --example quickstart
 
+      - name: wire is absent without the feature (E0433), present with it
+        run: bash tests/reference/no_wire_check.sh
+
+      - name: wire outcome example runs
+        run: cargo run --example outcome --features wire
+
+      - name: report example runs
+        run: cargo run --example report_step
+
       - name: reference fixtures ran
         run: cargo test --test reference --features reference-support
 

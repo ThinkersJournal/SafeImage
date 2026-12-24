@@ -188,3 +188,209 @@ fn readme_decode_edge_cases() {
         CodecError::Malformed
     );
 }
+
+/// The README's "Match outcomes (layer 2)" bytes: what it says is what the codec reads and writes.
+#[test]
+fn readme_outcome_layout() {
+    use safeimage::matcher::{
+        Classification, CleanBasis, Digest, KnownMatch, MatchDetail, MatchType,
+    };
+    use safeimage::wire::codec::{decode_outcome, encode_outcome};
+
+    let list: Vec<u8> = vec![
+        1, 2, 0, 0, 0, // version, two outcomes
+        0, 1, 2, 0, 0, 0, b'v', b'1', 1, 5, 0, 0, 0, 0, 0, 0, 0, // clean
+        1, 2, // unavailable, timeout
+    ];
+    let want = vec![
+        MatchOutcome::Clean(CleanBasis {
+            list_version: Some("v1".into()),
+            checked_at: Some(5),
+        }),
+        MatchOutcome::Unavailable(Unavailable::Timeout),
+    ];
+    assert_eq!(decode_outcomes(&list), Ok(want.clone()));
+    assert_eq!(encode_outcomes(&want), list);
+
+    let one: Vec<u8> = vec![
+        1, 2, 2, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, b'm', 1, 0, 0, 0, b'1', 0,
+    ];
+    let m = MatchOutcome::Match(KnownMatch {
+        classification: Classification::Csam,
+        match_type: MatchType::Exact,
+        details: vec![MatchDetail {
+            digests: vec![Digest {
+                algorithm: "m".into(),
+                value: "1".into(),
+            }],
+            listed_at: None,
+        }],
+    });
+    assert_eq!(decode_outcome(&one), Ok(m.clone()));
+    assert_eq!(encode_outcome(&m), one);
+
+    // Stated rules: reason above 7 reads as 6; unknown outcome tag is unavailable, never clean;
+    // unknown classification or match type is UnknownTag; trailing bytes are refused.
+    assert_eq!(
+        decode_outcome(&[1, 1, 200]),
+        Ok(MatchOutcome::Unavailable(Unavailable::MalformedResponse))
+    );
+    assert_eq!(
+        decode_outcome(&[1, 9]),
+        Ok(MatchOutcome::Unavailable(Unavailable::MalformedResponse))
+    );
+    assert_eq!(
+        decode_outcome(&[1, 2, 3, 0, 0, 0, 0, 0]),
+        Err(CodecError::UnknownTag)
+    );
+    assert_eq!(
+        decode_outcome(&[1, 2, 1, 2, 0, 0, 0, 0]),
+        Err(CodecError::UnknownTag)
+    );
+    assert_eq!(
+        decode_outcome(&[1, 1, 2, 0]),
+        Err(CodecError::TrailingBytes)
+    );
+    // The rules the README states for fields: unknown tag has no payload, flags 0 or 1, UTF-8 only
+    // (no id rules), first fault wins, counts past the end are Truncated, bad version first.
+    assert_eq!(decode_outcome(&[1, 9, 0]), Err(CodecError::TrailingBytes));
+    assert_eq!(decode_outcome(&[1, 0, 2]), Err(CodecError::Malformed));
+    assert_eq!(
+        decode_outcome(&[1, 0, 1, 2, 0, 0, 0, 0xff, 0xff, 0]),
+        Err(CodecError::Malformed)
+    );
+    assert_eq!(
+        decode_outcome(&[1, 0, 1, 1, 0, 0, 0, b' ', 0]),
+        Ok(MatchOutcome::Clean(CleanBasis {
+            list_version: Some(" ".into()),
+            checked_at: None
+        }))
+    );
+    assert_eq!(decode_outcome(&[1, 2, 3, 9]), Err(CodecError::UnknownTag));
+    assert_eq!(decode_outcome(&[1, 2, 2, 5]), Err(CodecError::UnknownTag));
+    assert_eq!(
+        decode_outcomes(&[1, 255, 255, 255, 255, 1, 2]),
+        Err(CodecError::Truncated)
+    );
+    assert_eq!(
+        decode_outcome(&[1, 2, 1, 1, 255, 255, 255, 255]),
+        Err(CodecError::Truncated)
+    );
+    assert_eq!(decode_outcome(&[2, 1, 2]), Err(CodecError::BadVersion));
+}
+
+/// README claims about evidence events that no other test pinned: the version check, the empty
+/// buffer, a pair with one id, tag 1 without a payload, and the two-byte encodings of tags 1 and 2.
+#[test]
+fn readme_event_claims_without_other_tests() {
+    assert_eq!(decode_event(&[]).unwrap_err(), CodecError::Truncated);
+    assert_eq!(decode_event(&[2, 0]).unwrap_err(), CodecError::BadVersion);
+    assert_eq!(decode_event(&[0, 0]).unwrap_err(), CodecError::BadVersion);
+    // The version is checked before the tag: version 2 with an unknown tag is BadVersion.
+    assert_eq!(decode_event(&[2, 9]).unwrap_err(), CodecError::BadVersion);
+    // Tag 3 followed by only one id is Truncated.
+    assert_eq!(
+        decode_event(&[1, 3, 1, 0, 0, 0, b'a']).unwrap_err(),
+        CodecError::Truncated
+    );
+    assert_eq!(
+        decode_event(&[1, 1, 0]).unwrap_err(),
+        CodecError::TrailingBytes
+    );
+    assert_eq!(encode_event(&EvidenceEvent::PutFailed), [0x01, 0x01]);
+    assert_eq!(encode_event(&EvidenceEvent::ObjectMissing), [0x01, 0x02]);
+    assert_eq!(decode_event(&[1, 1]), Ok(EvidenceEvent::PutFailed));
+    assert_eq!(decode_event(&[1, 2]), Ok(EvidenceEvent::ObjectMissing));
+}
+
+/// README: "A decoder returns `Err(CodecError)` and never panics." Seeded arbitrary bytes, and
+/// valid messages with bytes flipped and cut, go to every decoder; a panic fails the test. The
+/// fuzz target `wire_decode` goes much further, but is not run in CI; this is the part that is.
+#[test]
+fn decoders_never_panic_on_arbitrary_bytes() {
+    use safeimage::wire::codec::decode_outcome;
+    use safeimage::wire::evidence_codec::{
+        decode_case, decode_clocks, decode_state_found, decode_states, decode_two,
+    };
+    use safeimage::wire::report_codec::{decode_answer, decode_state, decode_step};
+
+    fn all(b: &[u8]) -> usize {
+        // Returns how many decoders accepted the bytes (so the test can see that it reaches Ok).
+        let mut ok = 0;
+        ok += usize::from(decode_hashes(b).is_ok());
+        ok += usize::from(decode_outcome(b).is_ok());
+        ok += usize::from(decode_outcomes(b).is_ok());
+        ok += usize::from(decode_two(b).is_ok());
+        ok += usize::from(decode_event(b).is_ok());
+        ok += usize::from(decode_approval(b).is_ok());
+        ok += usize::from(decode_states(b).is_ok());
+        ok += usize::from(decode_state_found(b).is_ok());
+        ok += usize::from(decode_clocks(b).is_ok());
+        ok += usize::from(decode_case(b).is_ok());
+        ok += usize::from(decode_state(b).is_ok());
+        ok += usize::from(decode_step(b).is_ok());
+        ok += usize::from(decode_answer(b).is_ok());
+        ok
+    }
+
+    let mut s: u64 = 0x9E37_79B9_7F4A_7C15; // fixed seed: the same inputs every run
+    let mut next = move || {
+        s ^= s << 13;
+        s ^= s >> 7;
+        s ^= s << 17;
+        s
+    };
+
+    // Valid starting points, one per message kind that is easy to build here.
+    let two = TwoPeople::new(ActorId::new("a").unwrap(), ActorId::new("b").unwrap()).unwrap();
+    let seeds: Vec<Vec<u8>> = vec![
+        hash_message(&[7u8; 32]),
+        encode_event(&EvidenceEvent::DecidedWithoutEvidence(two.clone())),
+        encode_event(&EvidenceEvent::PutFailed),
+        encode_approval(&ClearApproval::Two(two)),
+        encode_outcomes(&[
+            MatchOutcome::Unavailable(Unavailable::Timeout),
+            MatchOutcome::Clean(Default::default()),
+        ]),
+    ];
+    let mut accepted_valid = 0usize;
+    for sd in &seeds {
+        accepted_valid += all(sd); // control: the unmodified messages are accepted by something
+    }
+    assert!(
+        accepted_valid >= seeds.len(),
+        "the control inputs must decode"
+    );
+
+    let mut accepted_mutated = 0usize;
+    for round in 0..40_000u32 {
+        let r = next();
+        let input: Vec<u8> = if round % 2 == 0 {
+            // Arbitrary bytes, version byte right half the time so the decoders get past it.
+            let n = (r % 96) as usize;
+            let mut v: Vec<u8> = (0..n).map(|_| next() as u8).collect();
+            if r & 0x100 != 0 && !v.is_empty() {
+                v[0] = 1;
+            }
+            if r & 0x200 != 0 && v.len() > 1 {
+                v[1] %= 6; // small tags reach the payload code
+            }
+            v
+        } else {
+            // A valid message with up to three bytes changed and possibly cut short.
+            let mut v = seeds[(r % seeds.len() as u64) as usize].clone();
+            for _ in 0..=(r >> 8) % 3 {
+                let i = (next() % v.len() as u64) as usize;
+                v[i] = next() as u8;
+            }
+            if r & 0x1000 != 0 {
+                v.truncate((next() % (v.len() as u64 + 1)) as usize);
+            }
+            v
+        };
+        accepted_mutated += all(&input);
+    }
+    // Some mutated inputs still decode, so the mutation reaches payload code and is not all refused
+    // at the first byte.
+    assert!(accepted_mutated > 100, "only {accepted_mutated} accepted");
+}

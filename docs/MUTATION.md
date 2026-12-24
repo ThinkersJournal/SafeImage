@@ -41,3 +41,51 @@ Not covered: the JavaScript wrapper in `wasm/npm/` (its own `npm test`), most of
 bodies in `report_codec.rs`, `evidence_codec.rs` and `evidence.rs` beyond the spots above, and the
 pointer handling of the `si_report_*` and `si_case_*` exports. Fuzzing (`fuzz/`) covers hex parsing and frame hashing for panics and a plain oracle; the WebAssembly
 decoders have only a fixed-seed random-input test.
+
+## JavaScript side (`wasm/npm/`)
+
+`tests/reference/js_mutants.py <wasm>` applies 15 hand-written mutants, one at a time, to a throwaway copy of
+`wasm/npm/` (applied by hand, not by a mutation tool) and runs `wasm/npm/test.mjs` on each; a mutant is killed
+when the test exits non-zero, and each anchor must occur exactly once. The first run killed 9 of 15 (the unmutated
+copy passed first). The six survivors were the ABI check in the loader (`if (false)`), the zero padding in
+`hashToHex`, the length check in `hashFromHex`, and the guards in `toU64` (negative, unsafe integer) and `toU32`
+(maximum). Pins for all six were added to `test.mjs`, and the re-run killed 15 of 15. The JavaScript is about
+1,300 lines, so 15 mutants is a sample, not coverage.
+
+### JavaScript, tool-made (`tests/reference/js_all.py <wasm>`)
+
+The script enumerates every site in `codec.js`, `loader.js` and `safeimage.js` where a comparison operator can be
+flipped, an integer literal moved by one, an `await ` dropped, or a `return <expr>;` emptied, and runs `test.mjs`
+on each in a throwaway copy (baseline first; a 60 s timeout counts as caught). It makes 577 mutants. Four passes,
+each after pins were added for the previous pass's survivors:
+
+| pass | caught | missed |
+|---|---|---|
+| 1 | 448 | 129 |
+| 2 | 530 | 47 |
+| 3 | 559 | 18 |
+| 4 (final) | 566 | 11 |
+
+Pass 3 followed the first spy pins; pass 4 followed the last ones (preserveUntil and four case calls, and the failed-allocation tests).
+
+What the pins are: the error-code table against the Rust constants (both directions); tag and flag bounds; the
+128-byte actor id limit; the flag arguments and key choice of the case calls; the top of the u64 range; empty
+input is `TRUNCATED`; and a spy between the wrapper and the module's exports that pins every buffer size, that
+calls with no output allocate nothing, that every allocation is freed with its own pointer and size, that a failed
+second allocation frees only the first (through both `#run` and `#code`), and the arguments a flag hides.
+
+The 11 that remain were each attempted and judged equivalent by reading the source. None is a test gap we chose
+not to pin:
+
+- **Loop bound with no observable difference (2, `safeimage.js:68`):** `<=` or 17 makes one extra pass in
+  `hashFromHex` that writes one index past the end of a 32-byte typed array; JavaScript ignores an out-of-range
+  typed-array write, so no output differs.
+- **Dead store (1, `codec.js:154`):** `this.at = 0` is overwritten with 1 three lines later, before any read.
+- **Dead code (1, `codec.js:202`):** `Reader.raw` is never called.
+- **Guard whose other side is unused (6):** `outCap > 0` as `> 1` (`safeimage.js:105`): no call has an output
+  capacity of exactly 1. Five variants at line 109 (`rc > 0` or `outCap > 0` as `>=` or against 1): both sides give an
+  empty array, so nothing differs.
+- **Unreachable value (1, `safeimage.js:384`):** the `-1` for an unknown hold target is replaced by `-2`; both are
+  below zero and throw `TypeError` on the next line.
+
+These are judgements from reading, not proofs. Equivalent mutants cannot be killed by any test.

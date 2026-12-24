@@ -1,6 +1,6 @@
 [package]
 name = "safeimage"
-version = "0.3.56"
+version = "0.3.57"
 edition = "2024"
 rust-version = "1.91"
 description = "Known-image matching, evidence handling and report building for platforms that accept image uploads."
@@ -52,6 +52,10 @@ wire = []
 
 [[example]]
 name = "wire"
+required-features = ["wire"]
+
+[[example]]
+name = "outcome"
 required-features = ["wire"]
 
 [[test]]
