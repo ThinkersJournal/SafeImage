@@ -153,14 +153,14 @@ See it all together: `cargo run --example end_to_end`.
     the two ids of a pair are equal), then trailing bytes (`TrailingBytes`). So `01 01 00` is
     `TrailingBytes`, `01 03` followed by only one id is `Truncated`, and `01` alone is `Truncated`
     (the tag byte is missing). Each id is checked as it is read, first then second, and only then
-    are the two compared. "Whitespace" is Rust's `char::is_whitespace`; the 128 is a count of UTF-8
+    are the two compared. "Whitespace" is the Unicode `White_Space` property, which is what Rust's `char::is_whitespace` tests (U+0085 and U+00A0 count; U+200B, U+FEFF and U+180E do not); the 128 is a count of UTF-8
     bytes; an id whose bytes are not valid UTF-8 is `Malformed`; an id whose length runs past the
     end of the buffer is `Truncated`, not `Malformed`. Tags 0, 1 and 2 carry no payload (an extra
     byte after them is `TrailingBytes`), any tag above 3 is `UnknownTag`, an id of exactly 128 bytes
     is accepted, and each string is read in this order: its 4-byte length (fewer than 4 bytes left is
     `Truncated`), then that many bytes (a length past the end is `Truncated`, even for an id that
     would also be over 128), then UTF-8, then the empty, all-whitespace and over-128 checks.
-    "Whitespace" is the Unicode `White_Space` property. Trailing bytes are refused after tag 3 too,
+    Trailing bytes are refused after tag 3 too,
     and two ids are the same person only if they are the same string exactly (`a` and `A` differ).
   - For an evidence event, `safeimage::wire::evidence_codec::encode_event(&EvidenceEvent) -> Vec<u8>`
     and `decode_event(&[u8]) -> Result<EvidenceEvent, CodecError>` write and read a tag byte after

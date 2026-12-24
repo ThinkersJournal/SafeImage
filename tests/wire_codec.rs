@@ -394,3 +394,55 @@ fn decoders_never_panic_on_arbitrary_bytes() {
     // at the first byte.
     assert!(accepted_mutated > 100, "only {accepted_mutated} accepted");
 }
+
+/// An event with `first` as the first id and `b` as the second.
+fn event_with_first_id(first: &str) -> Vec<u8> {
+    let mut m = vec![1, 3];
+    m.extend((first.len() as u32).to_le_bytes());
+    m.extend(first.as_bytes());
+    m.extend([1, 0, 0, 0, b'b']);
+    m
+}
+
+/// True when the decoder refuses the id as `Malformed` (empty, all whitespace or too long).
+fn id_refused(first: &str) -> bool {
+    use safeimage::wire::codec::CodecError;
+    use safeimage::wire::evidence_codec::decode_event;
+    match decode_event(&event_with_first_id(first)) {
+        Err(CodecError::Malformed) => true,
+        Ok(_) => false,
+        Err(other) => panic!("unexpected {other:?} for {first:?}"),
+    }
+}
+
+/// README: "Whitespace" is Rust's `char::is_whitespace`, which is the Unicode `White_Space`
+/// property. U+0085 and U+00A0 are whitespace (refused); U+200B, U+FEFF and U+180E are not (accepted).
+#[test]
+fn whitespace_in_ids_is_the_unicode_white_space_property() {
+    for c in [
+        '\u{85}', '\u{a0}', '\u{1680}', '\u{2003}', '\u{2028}', '\u{3000}',
+    ] {
+        assert!(c.is_whitespace(), "{c:?} should be White_Space");
+        assert!(id_refused(&c.to_string()), "{c:?} alone should be refused");
+        assert!(
+            id_refused(&format!("{c}{c}")),
+            "{c:?} twice should be refused"
+        );
+    }
+    for c in ['\u{200b}', '\u{feff}', '\u{180e}'] {
+        assert!(!c.is_whitespace(), "{c:?} is not White_Space");
+        assert!(
+            !id_refused(&c.to_string()),
+            "{c:?} alone should be accepted"
+        );
+    }
+    // One visible character among whitespace is enough to be accepted.
+    assert!(!id_refused("\u{a0}x\u{a0}"));
+}
+
+/// Known-bad control: the opposite claim (U+200B is whitespace) fails, so the test above can fail.
+#[test]
+#[should_panic(expected = "alone should be refused")]
+fn whitespace_known_bad_zero_width_space_is_not_refused() {
+    assert!(id_refused("\u{200b}"), "U+200B alone should be refused");
+}
