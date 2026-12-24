@@ -150,6 +150,7 @@ fn readme_names_every_unavailable_variant_in_wire_order() {
 fn readme_derives_claim_holds() {
     use safeimage::matcher::{CleanBasis, KnownMatch, MatchOutcome, Unavailable};
     use safeimage::report::{ReportState, Step};
+    #[cfg(feature = "wire")]
     use safeimage::wire::codec::CodecError;
     fn full<T: std::fmt::Debug + Clone + PartialEq + Eq + PartialOrd + Ord + std::hash::Hash>() {}
     fn small<T: std::fmt::Debug + Clone + PartialEq + Eq>() {}
@@ -161,8 +162,11 @@ fn readme_derives_claim_holds() {
     full::<Unavailable>();
     copy::<Unavailable>();
     default::<CleanBasis>();
-    small::<CodecError>();
-    copy::<CodecError>();
+    #[cfg(feature = "wire")]
+    {
+        small::<CodecError>();
+        copy::<CodecError>();
+    }
     small::<ReportState>();
     small::<Step>();
     copy::<Step>();
