@@ -78,7 +78,8 @@ The 11 that remain were each attempted and judged equivalent by reading the sour
 not to pin:
 
 - **Loop bound with no observable difference (2, `safeimage.js:68`):** `<=` or 17 makes one extra pass in
-  `hashFromHex` that writes past the end of a 32-byte typed array, which drops the write silently.
+  `hashFromHex` that writes one index past the end of a 32-byte typed array; JavaScript ignores an out-of-range
+  typed-array write, so no output differs.
 - **Dead store (1, `codec.js:154`):** `this.at = 0` is overwritten with 1 three lines later, before any read.
 - **Dead code (1, `codec.js:202`):** `Reader.raw` is never called.
 - **Guard whose other side is unused (6):** `outCap > 0` as `> 1` (`safeimage.js:105`): no call has an output
