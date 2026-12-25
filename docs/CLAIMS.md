@@ -1,8 +1,10 @@
 # README claims table
 
-Status: **rows 1-40 of 63, written by reading, not run.** Each row is a README claim, the test that pins it (by name) or UNTESTED,
+Status: **all 63 rows written by reading, not run.** Each row is a README claim, the test that pins it (by name) or UNTESTED,
 and how much of the test I read (`read` = body read, `name` = matched by name only, so weaker).
-Source: README.md and tests/*.rs at commit 6f94569. The count of 63 is an earlier agent's unverified read of the README.
+Source: README.md and tests/*.rs at commit 6f94569 (the README's wire section is grouped into rows 55-63, so a row can hold several sentences).
+The target of 63 rows came from an earlier agent's unverified count; this table is my own grouping, not a recount.
+Rows whose column 3 starts with UNTESTED: 16.
 
 | # | Claim | Test by name, or UNTESTED | Body |
 |---|---|---|---|
@@ -46,3 +48,26 @@ Source: README.md and tests/*.rs at commit 6f94569. The count of 63 is an earlie
 | 38 | Reports: a generic mechanism for destinations an operator is registered with, using credentials the operator holds | missing_required_credentials_hold_the_report_until_supplied; no_destinations_is_a_distinct_state_from_ready | name |
 | 39 | Destination specifics are profiles kept outside this repository | UNTESTED by cargo; the CI job "No credentials or provider names in the tree" scans for names (a different claim: names absent) | - |
 | 40 | Classifier seam: model screening never mixed with known-hash matching | no_conversion_exists_between_signals_and_outcomes; match_outcome_outranks_the_classifier_flag | name |
+| 41 | Not a hash list: no list, token or key is in the repository | UNTESTED by cargo; CI job "No credentials or provider names in the tree" scans (a scan, not a test) | - |
+| 42 | Not legal advice | UNTESTED (a statement, not testable) | - |
+| 43 | Not an image decoder: takes a decoded frame with explicit dimensions | wrong_length_is_a_typed_error_not_a_hash; zero_dimensions_are_refused | name |
+| 44 | Sans-I/O: the host performs every exchange | UNTESTED (an absence; crate_is_no_std excludes std only) | - |
+| 45 | An unconfigured build reports `NoDestinationsConfigured` and cannot match or file | no_destinations_is_a_distinct_state_from_ready; an_empty_mock_is_not_configured_never_clean | name |
+| 46 | "No known match" is not clearance | UNTESTED (a statement; only_clean_is_clean pins the type, not the meaning) | - |
+| 47 | Pre-1.0: a breaking change raises the second number | UNTESTED (policy) | - |
+| 48 | Safety-relevant enums are exhaustive on purpose (MatchOutcome, Unavailable, DestinationAnswer, Status, Step, EvidenceState, Screening, ScreenHold) | every_fail_closed_enum_is_matched_without_a_wildcard (which enums it covers I did not read) | name |
+| 49 | Error and informational enums are `#[non_exhaustive]` | error_and_informational_enums_are_non_exhaustive (14 enums; FrameError compile-proven by a compile_fail doctest in src/lib.rs, the other 13 text-checked, with the false passes listed in its doc) | read |
+| 50 | MSRV is the `rust-version` in Cargo.toml | readme_rust_version_is_the_manifest_rust_version (README equals manifest); CI job "MSRV" | read |
+| 51 | Features: none needed; exactly two exist, `reference-support` and `wire` | exactly_two_features_and_none_by_default | read |
+| 52 | `wire` compiles the codecs in as `safeimage::wire`; without it a use fails with E0433 | UNTESTED (the E0433 text is what the CI featureless build showed on #64; no test pins it) | - |
+| 53 | The WebAssembly module exports 34 `si_*` functions plus `memory` (35) and imports nothing | UNTESTED by name here; CI job "WASM module (no imports, bit-exact against the reference fixtures)" covers no-imports, I did not read whether it counts exports | - |
+| 54 | ABI 5 is what `si_abi_version()` returns | UNTESTED by name (not found in tests/*.rs; may be in wasm/) | - |
+| 55 | Byte layout: version byte 1, little-endian ints, string, option, enum, list | readme_byte_table_is_what_the_encoder_writes; hash_words_are_little_endian_pairs | name |
+| 56 | A decoder returns `Err(CodecError)`, never panics; the check order, `01 01 00` TrailingBytes, `01 03` + one id Truncated, `01` alone Truncated | readme_decode_edge_cases; decoders_never_panic_on_arbitrary_bytes | name |
+| 57 | Id rules: empty, all-whitespace (Unicode White_Space), over 128 UTF-8 bytes, bad UTF-8 Malformed; length past the end Truncated | whitespace_in_ids_is_the_unicode_white_space_property; id_limit_counts_bytes_and_empty_is_refused (both on this branch's history) | read |
+| 58 | Event tags 0/1/2 carry no payload, tag 3 two different ids; `01 00`, `01 01`, `01 02`; worked example bytes | readme_worked_event_bytes; readme_event_claims_without_other_tests | name |
+| 59 | `EvidenceEvent` variants, `ActorId::new` -> Option, `TwoPeople::new` -> Result<_, SamePerson> | readme_event_claims_without_other_tests (the README sentence about the API shapes) | name |
+| 60 | Outcome layout: tag 0 clean, tag 1 reason byte (7 reasons, above 7 reads as 6), tag 2 match (classification, match type, details), other tag = unavailable malformed | readme_outcome_layout; every_unavailable_reason_has_its_documented_byte; classification_and_match_type_bytes | read (last two), name (first) |
+| 61 | Worked examples: two-outcome list bytes, the single CSAM exact match bytes, and the Rust outcome program | readme_clean_example_bytes (read); readme_outcome_layout; readme_outcome_example_is_the_example (the program equals examples/outcome.rs) | read (first and third), name (second) |
+| 62 | Derives: Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash on the outcome types; Copy/Default as stated; CodecError, ReportState, Step | readme_derives_claim_holds | read |
+| 63 | Grouped trailing sentences: `decode_hashes(&[])` is an Err; `no_std`; wasm/ is a CI artifact not a crate; npm printed 0.0.0 on 2026-12-20; the CI "How it is checked" list; licence line | empty_hash_message_is_refused (the decode_hashes claim, read) and crate_is_no_std (read); the rest UNTESTED here (the npm line is a dated external read; CI list and licence are CI jobs, SPDX job exists) | mixed |
