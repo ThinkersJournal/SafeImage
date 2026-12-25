@@ -1,6 +1,6 @@
 # README claims table
 
-Status: **rows 1-30 of 63, written by reading, not run.** Each row is a README claim, the test that pins it (by name) or UNTESTED,
+Status: **rows 1-40 of 63, written by reading, not run.** Each row is a README claim, the test that pins it (by name) or UNTESTED,
 and how much of the test I read (`read` = body read, `name` = matched by name only, so weaker).
 Source: README.md and tests/*.rs at commit 6f94569. The count of 63 is an earlier agent's unverified read of the README.
 
@@ -36,3 +36,13 @@ Source: README.md and tests/*.rs at commit 6f94569. The count of 63 is an earlie
 | 28 | Hashing: PDQ of a decoded frame, one hash or all eight orientations | single_hash_and_quality_match_the_reference_exactly; all_eight_dihedral_hashes_match_the_reference_exactly | name |
 | 29 | Hashing is pure, `no_std` plus `alloc` | crate_is_no_std (checks `#![no_std]` text); CI job "Builds for wasm32 (no_std core)" | read |
 | 30 | Hashing is bit-exact against the reference implementation on its fixtures | single_hash_and_quality_match_the_reference_exactly; all_eight_dihedral_hashes_match_the_reference_exactly; dct_stage_matches_the_reference_bit_for_bit | name |
+| 31 | Matching: a matcher interface over known-hash lists and hash-match providers | list_matcher_matches_exact_near_and_cleans_with_the_list_version; a_fail_closed_profile_passes_the_suite | name |
+| 32 | Credentials are supplied by the operator, not held by the crate | request_spec_carries_no_credentials_field; credentials_get_returns_the_value_for_its_key_only | name |
+| 33 | The answer is ordered `Clean < Unavailable < Match` | outcomes_are_ordered_clean_then_unavailable_then_match; a_match_outranks_every_failure_and_every_clean_answer | read (first), name (second) |
+| 34 | A failure can never read as clean | a_failure_is_never_weaker_than_a_clean_answer; only_clean_is_clean; an_empty_set_of_answers_is_not_clean | name |
+| 35 | Evidence: states, the preservation clock and the two-person rules, as plain records | the_period_is_366_days_in_seconds; two_people_must_be_different_and_ids_must_be_real; the_table_has_exactly_the_documented_transitions_and_no_other | name |
+| 36 | Evidence is "pure functions" with no storage assumed | UNTESTED (purity is not a test; crate_is_no_std excludes std I/O only) | - |
+| 37 | Nothing in the crate can delete | nothing_in_the_crate_can_delete_anything (a text or API check; I did not read how) | name |
+| 38 | Reports: a generic mechanism for destinations an operator is registered with, using credentials the operator holds | missing_required_credentials_hold_the_report_until_supplied; no_destinations_is_a_distinct_state_from_ready | name |
+| 39 | Destination specifics are profiles kept outside this repository | UNTESTED by cargo; the CI job "No credentials or provider names in the tree" scans for names (a different claim: names absent) | - |
+| 40 | Classifier seam: model screening never mixed with known-hash matching | no_conversion_exists_between_signals_and_outcomes; match_outcome_outranks_the_classifier_flag | name |
