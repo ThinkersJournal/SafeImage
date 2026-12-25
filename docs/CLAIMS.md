@@ -4,7 +4,7 @@ Status: **all 63 rows written by reading, not run.** Each row is a README claim,
 and how much of the test I read (`read` = body read, `name` = matched by name only, so weaker).
 Source: README.md and tests/*.rs at commit 6f94569 (the README's wire section is grouped into rows 55-63, so a row can hold several sentences).
 The target of 63 rows came from an earlier agent's unverified count; this table is my own grouping, not a recount.
-Rows whose column 3 starts with UNTESTED: 9 after the new tests below (rows 1, 3, 15, 39, 41, 42, 46, 47 and none other); the new tests are committed, not yet run: see the ticket.
+Rows whose column 3 starts with UNTESTED: 8 after the new tests (rows 1, 3, 15, 39, 41, 42, 46, 47); the new tests are committed, not yet run: see the ticket.
 
 | # | Claim | Test by name, or UNTESTED | Body |
 |---|---|---|---|
