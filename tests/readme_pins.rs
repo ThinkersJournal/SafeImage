@@ -209,3 +209,75 @@ fn hash_orientation_indices_match_the_readme() {
         );
     }
 }
+
+/// README: "Error and informational enums are `#[non_exhaustive]`: keep a fallback arm". The
+/// compile-time proof for one enum is the `compile_fail,E0004` doctest on `FrameError` in `lib.rs`;
+/// this reads the source for the rest of the error and informational enums, so removing the
+/// attribute from any of them turns this test red. (A text check, not a compile check: it cannot see
+/// an enum added later, which is why the list is explicit.)
+#[test]
+fn error_and_informational_enums_are_non_exhaustive() {
+    let sources: [(&str, &str, &[&str]); 7] = [
+        (
+            "src/hash/frame.rs",
+            include_str!("../src/hash/frame.rs"),
+            &["FrameError"],
+        ),
+        (
+            "src/hash/hash256.rs",
+            include_str!("../src/hash/hash256.rs"),
+            &["HexError"],
+        ),
+        (
+            "src/classifier/mod.rs",
+            include_str!("../src/classifier/mod.rs"),
+            &["SignalError", "ClassifierError"],
+        ),
+        (
+            "src/evidence/case.rs",
+            include_str!("../src/evidence/case.rs"),
+            &["CaseError", "Ineligible", "ReleaseRefusal"],
+        ),
+        (
+            "src/matcher/protocol.rs",
+            include_str!("../src/matcher/protocol.rs"),
+            &["RequestError", "ProtocolError"],
+        ),
+        (
+            "src/report/destination.rs",
+            include_str!("../src/report/destination.rs"),
+            &["IdError", "BuildError"],
+        ),
+        (
+            "src/report/state.rs",
+            include_str!("../src/report/state.rs"),
+            &["FinishNote", "Event", "RetractError"],
+        ),
+    ];
+    let mut checked = 0;
+    for (file, text, names) in sources {
+        let lines: Vec<&str> = text.lines().collect();
+        for name in names {
+            let decl = format!("pub enum {name} ");
+            let at = lines
+                .iter()
+                .position(|l| l.starts_with(&decl) || l.trim_end() == format!("pub enum {name} {{"))
+                .unwrap_or_else(|| panic!("{file}: no `pub enum {name}`"));
+            // The attributes and doc comments directly above the declaration.
+            let mut i = at;
+            let mut found = false;
+            while i > 0 {
+                i -= 1;
+                let l = lines[i].trim_start();
+                if l.starts_with("#[") || l.starts_with("///") {
+                    found |= l.starts_with("#[non_exhaustive]");
+                } else {
+                    break;
+                }
+            }
+            assert!(found, "{file}: `{name}` is not #[non_exhaustive]");
+            checked += 1;
+        }
+    }
+    assert_eq!(checked, 14);
+}
