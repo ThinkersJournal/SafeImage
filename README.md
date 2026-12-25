@@ -277,8 +277,10 @@ See it all together: `cargo run --example end_to_end`.
 
 ## How it is checked
 
-Every behaviour has a test and a hand-written mutation that the tests must
-kill (`tests/reference/mutants.py`). The hashing is compared bit for bit with
+Behaviours are pinned by tests. Hand-written mutations (`tests/reference/mutants.py`) and
+`cargo-mutants` runs are recorded in `docs/MUTATION.md`, each with the commit it ran at and what it
+does not cover; they are run by hand, not by CI, so a new mutation run is a new record, not a
+check on every push. The hashing is compared bit for bit with
 the unmodified upstream reference, which CI rebuilds from the pinned upstream
 files on its own runner. CI also builds for `wasm32`, runs the example, scans
 the tree for credentials and for any provider or destination name, and runs
