@@ -73,86 +73,6 @@ fn crate_is_no_std() {
     assert!(lib.lines().any(|l| l.trim() == "#![no_std]"));
 }
 
-#[cfg(feature = "wire")]
-mod wire_tags {
-    use safeimage::matcher::{
-        Classification, CleanBasis, KnownMatch, MatchOutcome, MatchType, Unavailable,
-    };
-    use safeimage::wire::codec::{decode_hashes, decode_outcome, encode_outcome};
-
-    /// README: reason bytes `0..=7` in the order of the variants.
-    #[test]
-    fn every_unavailable_reason_has_its_documented_byte() {
-        let all = [
-            Unavailable::NotConfigured,
-            Unavailable::Disabled,
-            Unavailable::Timeout,
-            Unavailable::ServerError,
-            Unavailable::Throttled,
-            Unavailable::CredentialsRefused,
-            Unavailable::MalformedResponse,
-            Unavailable::TestValueInProduction,
-        ];
-        for (byte, reason) in all.into_iter().enumerate() {
-            let bytes = encode_outcome(&MatchOutcome::Unavailable(reason));
-            assert_eq!(bytes, [1, 1, byte as u8], "{reason:?}");
-            assert_eq!(
-                decode_outcome(&bytes),
-                Ok(MatchOutcome::Unavailable(reason))
-            );
-        }
-    }
-
-    fn match_prefix(classification: Classification, match_type: MatchType) -> Vec<u8> {
-        encode_outcome(&MatchOutcome::Match(KnownMatch {
-            classification,
-            match_type,
-            details: vec![],
-        }))
-    }
-
-    /// README: classification `0` other (then a string), `1` harmful or abusive, `2` CSAM; match
-    /// type `0` near, `1` exact; tag `2` is a match; an empty detail list is a zero count.
-    #[test]
-    fn classification_and_match_type_bytes() {
-        assert_eq!(
-            match_prefix(Classification::Other("x".into()), MatchType::Near),
-            [1, 2, 0, 1, 0, 0, 0, b'x', 0, 0, 0, 0, 0]
-        );
-        assert_eq!(
-            match_prefix(Classification::HarmfulAbusive, MatchType::Near),
-            [1, 2, 1, 0, 0, 0, 0, 0]
-        );
-        assert_eq!(
-            match_prefix(Classification::Csam, MatchType::Exact),
-            [1, 2, 2, 1, 0, 0, 0, 0]
-        );
-    }
-
-    /// README's worked example: clean, list version `v1`, checked at 5.
-    #[test]
-    fn readme_clean_example_bytes() {
-        let outcome = MatchOutcome::Clean(CleanBasis {
-            list_version: Some("v1".to_string()),
-            checked_at: Some(5),
-        });
-        let hex: Vec<String> = encode_outcome(&outcome)
-            .iter()
-            .map(|b| format!("{b:02x}"))
-            .collect();
-        assert_eq!(
-            hex.join(" "),
-            "01 00 01 02 00 00 00 76 31 01 05 00 00 00 00 00 00 00"
-        );
-    }
-
-    /// README's `decode_hashes(&[])` example: an empty message is an error, not a panic.
-    #[test]
-    fn empty_hash_message_is_refused() {
-        assert!(decode_hashes(&[]).is_err());
-    }
-}
-
 /// README: what each of the eight orientation hashes is, in image terms (x right, y down). Each
 /// `hashes[i]` equals `hashes[0]` of the transformed image, exactly (distance 0).
 #[test]
@@ -283,4 +203,84 @@ fn error_and_informational_enums_are_non_exhaustive() {
         }
     }
     assert_eq!(checked, 14);
+}
+
+#[cfg(feature = "wire")]
+mod wire_tags {
+    use safeimage::matcher::{
+        Classification, CleanBasis, KnownMatch, MatchOutcome, MatchType, Unavailable,
+    };
+    use safeimage::wire::codec::{decode_hashes, decode_outcome, encode_outcome};
+
+    /// README: reason bytes `0..=7` in the order of the variants.
+    #[test]
+    fn every_unavailable_reason_has_its_documented_byte() {
+        let all = [
+            Unavailable::NotConfigured,
+            Unavailable::Disabled,
+            Unavailable::Timeout,
+            Unavailable::ServerError,
+            Unavailable::Throttled,
+            Unavailable::CredentialsRefused,
+            Unavailable::MalformedResponse,
+            Unavailable::TestValueInProduction,
+        ];
+        for (byte, reason) in all.into_iter().enumerate() {
+            let bytes = encode_outcome(&MatchOutcome::Unavailable(reason));
+            assert_eq!(bytes, [1, 1, byte as u8], "{reason:?}");
+            assert_eq!(
+                decode_outcome(&bytes),
+                Ok(MatchOutcome::Unavailable(reason))
+            );
+        }
+    }
+
+    fn match_prefix(classification: Classification, match_type: MatchType) -> Vec<u8> {
+        encode_outcome(&MatchOutcome::Match(KnownMatch {
+            classification,
+            match_type,
+            details: vec![],
+        }))
+    }
+
+    /// README: classification `0` other (then a string), `1` harmful or abusive, `2` CSAM; match
+    /// type `0` near, `1` exact; tag `2` is a match; an empty detail list is a zero count.
+    #[test]
+    fn classification_and_match_type_bytes() {
+        assert_eq!(
+            match_prefix(Classification::Other("x".into()), MatchType::Near),
+            [1, 2, 0, 1, 0, 0, 0, b'x', 0, 0, 0, 0, 0]
+        );
+        assert_eq!(
+            match_prefix(Classification::HarmfulAbusive, MatchType::Near),
+            [1, 2, 1, 0, 0, 0, 0, 0]
+        );
+        assert_eq!(
+            match_prefix(Classification::Csam, MatchType::Exact),
+            [1, 2, 2, 1, 0, 0, 0, 0]
+        );
+    }
+
+    /// README's worked example: clean, list version `v1`, checked at 5.
+    #[test]
+    fn readme_clean_example_bytes() {
+        let outcome = MatchOutcome::Clean(CleanBasis {
+            list_version: Some("v1".to_string()),
+            checked_at: Some(5),
+        });
+        let hex: Vec<String> = encode_outcome(&outcome)
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        assert_eq!(
+            hex.join(" "),
+            "01 00 01 02 00 00 00 76 31 01 05 00 00 00 00 00 00 00"
+        );
+    }
+
+    /// README's `decode_hashes(&[])` example: an empty message is an error, not a panic.
+    #[test]
+    fn empty_hash_message_is_refused() {
+        assert!(decode_hashes(&[]).is_err());
+    }
 }
