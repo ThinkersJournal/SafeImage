@@ -60,3 +60,9 @@ pub mod screening;
 #[cfg(feature = "wire")]
 #[doc(hidden)]
 pub mod wire;
+
+/// Without the `wire` feature `safeimage::wire` does not exist (README, "`wire` feature"). Only
+/// compiled by rustdoc, and only when the feature is off.
+#[cfg(all(doctest, not(feature = "wire")))]
+#[doc = "```compile_fail,E0433\nuse safeimage::wire::codec::CodecError;\n```"]
+struct WireModuleAbsentWithoutTheFeature;
