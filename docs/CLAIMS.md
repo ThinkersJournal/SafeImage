@@ -1,6 +1,6 @@
 # README claims table
 
-Status: **rows 1-20 of 63, written by reading, not run.** Each row is a README claim, the test that pins it (by name) or UNTESTED,
+Status: **rows 1-30 of 63, written by reading, not run.** Each row is a README claim, the test that pins it (by name) or UNTESTED,
 and how much of the test I read (`read` = body read, `name` = matched by name only, so weaker).
 Source: README.md and tests/*.rs at commit 6f94569. The count of 63 is an earlier agent's unverified read of the README.
 
@@ -26,3 +26,13 @@ Source: README.md and tests/*.rs at commit 6f94569. The count of 63 is an earlie
 | 18 | `{e:?}` works (Debug) | no named test; the README quickstart block is compiled as examples/quickstart.rs (readme_quickstart_is_the_example) and uses `{e:?}` | read |
 | 19 | Index table: each `hashes[i]` is the hash of the image after the named transform | hash_orientation_indices_match_the_readme | read |
 | 20 | Axes (x right, y down) and "exact": hashes[i] equals hashes[0] of the transformed image (distance 0) | hash_orientation_indices_match_the_readme | read |
+| 21 | `ReportState::new(file_count, credentials_ready)` makes a report | readme_report_example_is_the_example (the README block equals examples/report_step.rs, which calls it; compiled by cargo test) | read |
+| 22 | `next_step(&state, now)` returns a `Step`: Submit, Upload/Describe (file number), Finish, Retract, Wait (time), Hold (reason), Done | readme_lists_every_report_step (names only, via an exhaustive match on `Step`) | read |
+| 23 | `apply(...)` takes the destination's answer and returns the new state | happy_path_runs_submit_then_each_file_then_finish | name |
+| 24 | The crate sends nothing, reads no clock; `now` is Unix seconds you pass | UNTESTED (an absence; crate_is_no_std shows no std, which excludes std::time only) | - |
+| 25 | A `Hold` means stop and ask a person, never "done" | missing_required_credentials_hold_the_report_until_supplied; no_destinations_is_a_distinct_state_from_ready | name |
+| 26 | Example: `ReportState::new(1, true)` gives `Submit` | examples/report_step.rs asserts it; compiled by cargo test, RUN only by the CI step "runs the example" (I did not read that CI step) | read (example) |
+| 27 | Example: no credentials gives `Hold(AwaitingCredentials)` | same example, same limit as row 26 | read (example) |
+| 28 | Hashing: PDQ of a decoded frame, one hash or all eight orientations | single_hash_and_quality_match_the_reference_exactly; all_eight_dihedral_hashes_match_the_reference_exactly | name |
+| 29 | Hashing is pure, `no_std` plus `alloc` | crate_is_no_std (checks `#![no_std]` text); CI job "Builds for wasm32 (no_std core)" | read |
+| 30 | Hashing is bit-exact against the reference implementation on its fixtures | single_hash_and_quality_match_the_reference_exactly; all_eight_dihedral_hashes_match_the_reference_exactly; dct_stage_matches_the_reference_bit_for_bit | name |
