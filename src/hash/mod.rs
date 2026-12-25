@@ -22,10 +22,10 @@ pub use hash256::{Hash256, HexError};
 /// Meta's recommended match distance: two hashes at or below this are "similar". A provider
 /// applies its own threshold; this is the default for matching a list held locally.
 ///
-/// A deliberate public item: the crate itself never applies it. Matching against a locally held
-/// list is the caller's loop over [`Hash256::hamming_distance`], and this names the threshold that
-/// loop should start from, so it is not a literal in every consumer. Exercised in
-/// `tests/frame.rs`.
+/// A deliberate public item. [`Hash256::hamming_distance`] never applies it by itself;
+/// `ListMatcher::new` in `safeimage::matcher` uses it as its threshold, and a caller who writes
+/// their own loop over `hamming_distance` can start from it, so it is not a literal in every
+/// consumer. Exercised in `tests/frame.rs` and `tests/matcher.rs`.
 pub const MATCH_DISTANCE_DEFAULT: u32 = 31;
 
 /// Meta's recommended quality floor: a hash with quality at or below this should be discarded.
