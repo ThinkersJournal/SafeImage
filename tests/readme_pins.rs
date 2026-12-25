@@ -214,7 +214,10 @@ fn hash_orientation_indices_match_the_readme() {
 /// compile-time proof for one enum is the `compile_fail,E0004` doctest on `FrameError` in `lib.rs`;
 /// this reads the source for the rest of the error and informational enums, so removing the
 /// attribute from any of them turns this test red. (A text check, not a compile check: it cannot see
-/// an enum added later, which is why the list is explicit.)
+/// an enum added later, which is why the list is explicit. FrameError is compile-proven, the other 13
+/// are text-checked. False passes it cannot see: an attribute under a `#[cfg(...)]` line that makes it
+/// conditional; a declaration inside a block comment or string that starts a line with `pub enum`;
+/// and an enum that is not re-exported, so not reachable from another crate.)
 #[test]
 fn error_and_informational_enums_are_non_exhaustive() {
     let sources: [(&str, &str, &[&str]); 7] = [
