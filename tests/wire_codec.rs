@@ -446,3 +446,30 @@ fn whitespace_in_ids_is_the_unicode_white_space_property() {
 fn whitespace_known_bad_zero_width_space_is_not_refused() {
     assert!(id_refused("\u{200b}"), "U+200B alone should be refused");
 }
+
+/// README: the 128 limit counts UTF-8 bytes, not characters, and an empty id is `Malformed`.
+#[test]
+fn id_limit_counts_bytes_and_empty_is_refused() {
+    assert!(id_refused(""), "an empty id");
+    assert!(!id_refused(&"a".repeat(128)), "128 ASCII bytes");
+    assert!(id_refused(&"a".repeat(129)), "129 ASCII bytes");
+    // U+00E9 is two bytes: 64 of them are 128 bytes (accepted), 65 are 130 bytes (refused) although
+    // 65 is far below 128 characters.
+    assert!(
+        !id_refused(&"\u{e9}".repeat(64)),
+        "64 two-byte characters = 128 bytes"
+    );
+    assert!(
+        id_refused(&"\u{e9}".repeat(65)),
+        "65 two-byte characters = 130 bytes"
+    );
+    // A three-byte character: 42 are 126 bytes (accepted), 43 are 129 bytes (refused).
+    assert!(
+        !id_refused(&"\u{20ac}".repeat(42)),
+        "42 three-byte characters = 126 bytes"
+    );
+    assert!(
+        id_refused(&"\u{20ac}".repeat(43)),
+        "43 three-byte characters = 129 bytes"
+    );
+}
