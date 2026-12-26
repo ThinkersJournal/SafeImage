@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Pre-1.0, a breaking
 change raises the second number (0.1.x to 0.2.0).
 
+## [0.3.58] - 2026-12-26 (allocated by pm-assist; docs and tests, not breaking)
+
+- README wording and wire-codec tests; no API change.
+
 ## [0.3.57] - 2026-12-24 (allocated by pm-assist; docs, examples and tests, not breaking)
 
 - READMEs: the layer-2 outcome layout, runnable examples and the npm quick start; tests pin each claim.

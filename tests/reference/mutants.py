@@ -189,8 +189,18 @@ def run_wasm_check():
     return r.returncode == 0
 
 
+LAST_KIND = ""  # "passed", "test failed" or "compile error": what the last run_tests() saw
+
+
 def run_tests():
+    global LAST_KIND
     r = subprocess.run(["cargo", "test", "--quiet", "--workspace", "--all-features"], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode == 0:
+        LAST_KIND = "passed"
+    elif "could not compile" in r.stderr or "error[E" in r.stderr:
+        LAST_KIND = "compile error"  # unviable: the build failed, so no test detected anything
+    else:
+        LAST_KIND = "test failed"
     return r.returncode == 0
 
 
@@ -201,6 +211,7 @@ def main():
         print("BASELINE FAILS: the unmutated tree does not pass `cargo test`; no mutant result means anything")
         sys.exit(2)
     survived = []
+    unviable = []
     only = sys.argv[1] if len(sys.argv) > 1 else ""
     for name, rel, old, new in MUTANTS:
         if not name.startswith(tuple(only.split(","))):
@@ -217,9 +228,11 @@ def main():
             ok = run_tests()
         finally:
             path.write_text(original, encoding="utf-8", newline="\n")
-        print(("SURVIVED    " if ok else "killed      ") + name)
+        print(("SURVIVED    " if ok else "caught      " if LAST_KIND == "test failed" else "UNVIABLE    ") + name + "  [" + LAST_KIND + "]")
         if ok:
             survived.append(name)
+        elif LAST_KIND != "test failed":
+            unviable.append(name)
     for name, rel, old, new in WASM_MUTANTS:
         if not name.startswith(tuple(only.split(","))):
             continue
@@ -239,7 +252,7 @@ def main():
         if ok:
             survived.append(name)
     total = sum(1 for m in MUTANTS + WASM_MUTANTS if m[0].startswith(tuple(only.split(","))))
-    print(f"\n{total - len(survived)} of {total} killed")
+    print(f"\nlisted {total}, caught (a test failed) {total - len(survived) - len(unviable)}, missed {len(survived)}, unviable (compile error) {len(unviable)}")
     if survived:
         print("survivors / not applied:", ", ".join(survived))
         sys.exit(1)
