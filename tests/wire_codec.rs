@@ -308,6 +308,21 @@ fn readme_event_claims_without_other_tests() {
 /// fuzz target `wire_decode` goes much further, but is not run in CI; this is the part that is.
 #[test]
 fn decoders_never_panic_on_arbitrary_bytes() {
+    // Time-boxed: the same 40,000 rounds run on a thread that must finish within 30 s. A decoder
+    // that stops consuming input would loop on a large count; that is a failure here, not a hang.
+    let started = std::time::Instant::now();
+    let worker = std::thread::spawn(decoders_never_panic_rounds);
+    while !worker.is_finished() {
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(30),
+            "the decoders did not finish 40,000 rounds in 30 s"
+        );
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    }
+    worker.join().expect("a decoder panicked");
+}
+
+fn decoders_never_panic_rounds() {
     use safeimage::wire::codec::decode_outcome;
     use safeimage::wire::evidence_codec::{
         decode_case, decode_clocks, decode_state_found, decode_states, decode_two,
