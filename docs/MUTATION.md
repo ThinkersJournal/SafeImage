@@ -42,6 +42,38 @@ bodies in `report_codec.rs`, `evidence_codec.rs` and `evidence.rs` beyond the sp
 pointer handling of the `si_report_*` and `si_case_*` exports. Fuzzing (`fuzz/`) covers hex parsing and frame hashing for panics and a plain oracle; the WebAssembly
 decoders have only a fixed-seed random-input test.
 
+## `cargo-mutants` on `src/wire/` (commit `6a59758`)
+
+`cargo mutants --all-features -f 'src/wire/*.rs' --jobs 1` (cargo-mutants 27.1.0, through the build slot,
+its own target directory), run once on commit `6a59758` (the head of #65: `main` `e2c3caf` plus the
+whitespace sentence, its test and the runner relabel). The unmutated baseline passed first
+(`ok Unmutated baseline in 8s build + 13s test`); the tree was clean and the commit the same at start and end.
+`--list` gave 186 mutants (control: a count above zero, taken before the run).
+
+| Result | Count |
+|---|---|
+| caught (a test failed) | 62 |
+| missed (every test passed) | 70 |
+| unviable (the mutant did not compile) | 51 |
+| timeout | 3 (`codec.rs:132` `Reader::u64` returning `Ok(0)` and `Ok(1)`; `codec.rs:149` `Reader::flag` returning `Ok(false)`) |
+| total | 186 (62 + 70 + 51 + 3) |
+
+Unviable mutants are not catches, and a timeout is not a catch either. The hand runner's 21 of 21 caught (0 unviable)
+at the same commit covers 21 hand-chosen mutants; the two numbers answer different questions and are not
+combined.
+
+Where the 70 missed mutants are (by function, from `missed.txt`): `codec.rs` (`unavailable_from_tag` arms 0, 1, 3, 4, 5, 7;
+`get_outcome` arm 0, twice), `evidence_codec.rs` (`state_tag`, `state_from_tag` arms 0 to 4, `kind_tag`,
+`kind_from_tag` arms 0 to 3, `decode_approval` arm 0, two `encode_case` destruction-basis arms, four `decode_case` arms),
+`report_codec.rs` (`status_tag`, `status_from_tag` arms 0 to 6, `put_opt_str`, `get_opt_str` three replacements,
+`put_state_body`, `get_state_body` arms 0 to 2, `put_event` and six of its arms, `decode_step` arms 0 to 7 and
+two nested arms, `decode_answer` arms 1 to 6).
+
+What the run does not say: it ran at `6a59758`, which does not contain the byte-pinning tests of
+`tests/readme_pins.rs` or `tests/claims_pins.rs` (they are on `lane/claims`). Whether those tests catch some of
+the 70 is not measured; it needs a new run at a commit that contains them, and that run is a new record.
+Equivalent mutants are not separated from the missed ones.
+
 ## JavaScript side (`wasm/npm/`)
 
 `tests/reference/js_mutants.py <wasm>` applies 15 hand-written mutants, one at a time, to a throwaway copy of

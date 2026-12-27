@@ -78,3 +78,20 @@ fn readme_outcome_example_is_the_example() {
         code_of(example)
     );
 }
+
+#[test]
+fn readme_list_match_example_is_the_example() {
+    let readme = include_str!("../README.md");
+    let start = readme
+        .find("```rust\nuse safeimage::hash::{Hash256, MATCH_DISTANCE_DEFAULT}")
+        .expect("README list match block");
+    let body = &readme[start + "```rust\n".len()..];
+    let block = &body[..body.find("```").expect("closing fence")];
+    let example = include_str!("../examples/list_match.rs");
+    assert_eq!(code_of(block), code_of(example));
+    // Known-bad control: a changed block no longer equals the example.
+    assert_ne!(
+        code_of(&block.replace("31 or less", "30 or less")),
+        code_of(example)
+    );
+}
