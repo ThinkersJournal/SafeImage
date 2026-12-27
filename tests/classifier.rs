@@ -313,3 +313,9 @@ fn no_conversion_exists_between_signals_and_outcomes() {
         }
     }
 }
+
+#[test]
+fn classifier_errors_display_their_own_words() {
+    assert_eq!(ClassifierError::Unavailable.to_string(), "classifier unavailable");
+    assert_eq!(ClassifierError::BadAnswer.to_string(), "classifier gave an invalid answer");
+}
