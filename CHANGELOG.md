@@ -4,6 +4,10 @@ All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Pre-1.0, a breaking
 change raises the second number (0.1.x to 0.2.0).
 
+## [Unreleased]
+
+- In 0.3.43 and 0.3.54 the documentation comment of `MATCH_DISTANCE_DEFAULT` said the crate itself never applies it; that was incorrect, because `ListMatcher::new` applies it as its threshold, and the comment now says so.
+
 ## [0.3.58] - 2026-12-26 (allocated by pm-assist; docs and tests, not breaking)
 
 - README wording and wire-codec tests; no API change.
