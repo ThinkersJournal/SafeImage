@@ -306,6 +306,20 @@ assert.deepEqual(decodeClocks(encodeClocks([{ status: "Finished", sentAt: [1, 2n
   assert.deepEqual(hashFromHex(hashToHex(h)), h);
   assert.throws(() => hashFromHex("0".repeat(63)), TypeError);
   assert.throws(() => hashFromHex("0".repeat(65)), TypeError);
+  // README: hashFromHex takes exactly 64 hex digits, either case, and refuses anything else with a TypeError.
+  assert.deepEqual(hashFromHex("A".repeat(64)), hashFromHex("a".repeat(64)));
+  assert.throws(() => hashFromHex("g" + "0".repeat(63)), TypeError);
+  // README: wasmUrl is a URL object, and the package has no call that compares two hashes (control: pdq is there).
+  assert.ok((await import("./node.js")).wasmUrl instanceof URL);
+  assert.equal(typeof si.pdq, "function");
+  assert.deepEqual(Object.keys(si).concat(Object.getOwnPropertyNames(Object.getPrototypeOf(si))).filter((k) => /distance|hamming|compare/i.test(k)), []);
+  // README: an unknown classification tag inside a Match throws UNKNOWN_TAG (an unknown outcome tag is Unavailable, tested above).
+  {
+    const { encodeOutcome, decodeOutcome } = await import("./index.js");
+    const m = encodeOutcome({ kind: "Match", classification: { kind: "Csam" }, matchType: "Near", details: [] });
+    m[2] = 3;
+    assert.throws(() => decodeOutcome(m), (e) => e.codeName === "UNKNOWN_TAG");
+  }
   // The integer guards: u64 refuses negatives and unsafe numbers, u32 accepts its maximum and refuses one past it.
   assert.throws(() => toU64(-1), RangeError);
   assert.throws(() => toU64(2 ** 53), RangeError);

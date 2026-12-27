@@ -15,7 +15,7 @@ import { SafeImage, SafeImageError, hashToHex } from "@thinkersjournal/safeimage
 import { wasmUrl } from "@thinkersjournal/safeimage/node"; // Node only: a worker imports the .wasm itself
 import { readFile } from "node:fs/promises";
 
-const si = await SafeImage.create(await readFile(wasmUrl)); // or a compiled WebAssembly.Module
+const si = await SafeImage.create(await readFile(wasmUrl)); // wasmUrl is a URL object; or pass a compiled WebAssembly.Module
 
 // 1. Hash one frame. `rgb` is 3 bytes per pixel (R, G, B), row by row from the top, in a Uint8Array of
 //    exactly width * height * 3 bytes (black is 0 on all three channels, white 255). Decode a JPEG or PNG to RGB first; the package does no decoding.
@@ -51,24 +51,24 @@ try {
 What the calls take and return:
 
 - `si.pdq(rgb, width, height)` returns `{ hash, quality }`: `hash` is a 32-byte `Uint8Array` (use
-  `hashToHex(hash)` for the 64 hex digits, `hashFromHex(text)` for the way back, which returns a plain `Uint8Array` of 32 bytes) and `quality` is a
+  `hashToHex(hash)` for the 64 hex digits, `hashFromHex(text)` for the way back, which takes exactly 64 hex digits (either case) and returns a plain `Uint8Array` of 32 bytes; any other text throws a `TypeError`) and `quality` is a
   number from 0 to 100. `si.pdqDihedral(rgb, width, height)` returns `{ hashes, quality }` with eight
   hashes: the image as given, then rotate 90, 180 and 270, flip X, flip Y and the two diagonal flips.
 - `si.strongest(outcomes)` takes an array of match outcomes: `{ kind: "Clean", listVersion, checkedAt }` (each of those two is a string or number when you know it and `null` when you do not),
   `{ kind: "Unavailable", reason }` (`reason` is one of `NotConfigured`, `Disabled`, `Timeout`,
   `ServerError`, `Throttled`, `CredentialsRefused`, `MalformedResponse`, `TestValueInProduction`) or
-  `{ kind: "Match", classification, matchType, details }`. It returns the strongest one: a `Match` outranks everything, an `Unavailable` outranks a `Clean`, and an empty list is `Unavailable` with reason `NotConfigured`.
+  `{ kind: "Match", classification, matchType, details }` (`classification` is `{ kind: "Other", label }`, `{ kind: "HarmfulAbusive" }` or `{ kind: "Csam" }`; `matchType` is `"Near"` or `"Exact"`; `details` is a list of `{ digests: [{ algorithm, value }], listedAt }`, with `listedAt` a string or `null`). It returns the strongest one: a `Match` outranks everything, an `Unavailable` outranks a `Clean`, and an empty list is `Unavailable` with reason `NotConfigured`.
 - `si.reportNew(fileCount, credentialsReady)` returns a report state; `si.reportNextStep(state, now)`
   returns what to do next: `Submit`, `Upload` or `Describe` (with a file number), `Finish`, `Retract`,
-  `Wait` (with `until`), `Hold` (with a `reason`: `AwaitingCredentials` or `Failed`) or `Done`. `si.reportApply(state, step, answer, now)` takes the
+  `Wait` (with `until`), `Hold` (with a `reason`: `AwaitingCredentials` or `Failed`) or `Done`. `Upload` sends file `file`'s bytes and `Describe` its metadata (`file` is an index into the report's files); `Finish` marks the report complete and `Retract` withdraws a submitted one; `Hold` means nothing can be done until something outside changes; `Done` means finished or withdrawn. `si.reportApply(state, step, answer, now)` takes the
   destination's answer and returns `{ state, event }`.
 
-Calls are synchronous. Times are Unix seconds: `number | bigint` in, `bigint` out.
+Calls are synchronous. Times are Unix seconds: `number | bigint` in, `bigint` out. The package has no call that compares two hashes; compare the 32-byte hashes on the host.
 
 A refusal is a thrown `SafeImageError` with a numeric `code` and a `codeName` (the names are in `CODES`). The ones a first call meets: `ZERO_DIMENSION` (-1, a width or height of 0; pass an empty `Uint8Array` with 0 and 0), `TOO_LARGE` (-2), `LENGTH_MISMATCH` (-3, the buffer is not width * height * 3 bytes), `BAD_VERSION` (-8), `TRUNCATED` (-9), `UNKNOWN_TAG` (-10), `MALFORMED` (-11) and `SAME_PERSON` (-16).
 **It always means hold**: a host never treats an error as clean, cleared or deleted. A wrong argument
 type or range is a `TypeError` or `RangeError` instead (the caller's bug, not a refusal). Unknown tags
-fail closed: an unknown outcome decodes to `Unavailable`, never `Clean`.
+fail closed: an unknown outcome tag decodes to `Unavailable` with reason `MalformedResponse`, never `Clean`; an unknown tag inside a `Match` (its classification or match type), or a report state, step or evidence case throws `UNKNOWN_TAG`.
 
 `encode*` and `decode*` functions are exported for hosts that store or forward the messages, and
 `instantiate` returns the raw `si_*` exports and refuses a module whose ABI version differs from the
